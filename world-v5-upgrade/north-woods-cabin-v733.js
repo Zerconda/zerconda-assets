@@ -59,7 +59,7 @@ export function installNorthWoodsCabin(forest,loadModel){
  traveler.rotation.y=.06;
  root.add(traveler);
  let loaded=false,travelerLoaded=false;
- root.userData.ready=loadModel(new URL('./north-woods-cabin-v729.glb',import.meta.url).href).then(({scene})=>{
+ root.userData.ready=loadModel(new URL('./north-woods-cabin-v734.glb',import.meta.url).href).then(({scene})=>{
   const bounds=new T.Box3().setFromObject(scene);
   if(bounds.isEmpty())throw new Error('Cabin has no renderable geometry');
   const center=bounds.getCenter(new T.Vector3());
@@ -72,7 +72,7 @@ export function installNorthWoodsCabin(forest,loadModel){
   root.add(scene);
   loaded=true;
  }).catch(error=>console.warn('North Woods cabin:',error));
- traveler.userData.ready=loadModel(new URL('./north-woods-traveler-v731.glb',import.meta.url).href).then(({scene})=>{
+ traveler.userData.ready=loadModel(new URL('./north-woods-traveler-v734.glb',import.meta.url).href).then(({scene})=>{
   const bounds=new T.Box3().setFromObject(scene);
   const height=bounds.max.y-bounds.min.y;
   if(!(height>0))throw new Error('Traveler has no renderable geometry');

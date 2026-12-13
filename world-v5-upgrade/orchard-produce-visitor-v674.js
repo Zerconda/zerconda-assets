@@ -60,7 +60,7 @@ export function addOrchardProduceVisitor(farm){
   const glance=.27*(smooth(1.0,2.1,cycle)-smooth(3.0,4.15,cycle))-.23*(smooth(7.0,8.1,cycle)-smooth(9.25,10.55,cycle));
   for(const part of meshes)part.update(shift,breath,glance);
  };
- visitor.userData.ready=new GLTFLoader().loadAsync(new URL('./orchard-produce-visitor-v674.glb',import.meta.url).href).then(({scene})=>{
+ visitor.userData.ready=new GLTFLoader().loadAsync(new URL('./orchard-produce-visitor-v675.glb',import.meta.url).href).then(({scene})=>{
   const bounds=new T.Box3().setFromObject(scene),center=bounds.getCenter(new T.Vector3());
   const height=bounds.max.y-bounds.min.y;
   if(!Number.isFinite(height)||height<.1)throw Error('Invalid visitor dimensions');

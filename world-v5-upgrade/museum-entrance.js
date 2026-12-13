@@ -150,7 +150,7 @@ export function createMuseumEntrance(parent,{doors,colliders}){
   wash(x,14.75,6.4,3.3);
  }
  banner(-15.8,'./assets/home-mountain-lake-v464.jpg',['HISTORY','PEOPLE','SURVIVAL']);
- banner(15.8,'./assets/varus-specimen.png',['THE VIRUS','OUTBREAK','2036']);
+ banner(15.8,'./assets/varus-specimen.webp',['THE VIRUS','OUTBREAK','2036']);
 
  const leaves=Array.from({length:3},(_,i)=>new T.MeshStandardMaterial({color:['#496837','#729447','#9ba951'][i],roughness:.72,side:T.DoubleSide}));
  for(const side of [-1,1]){

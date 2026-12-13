@@ -4,7 +4,7 @@ Target URL: https://zerconda.com/world-v5/
 
 ## Deploy these ten files
 
-Source repository: https://github.com/nonasbrandon-commits/zerconda-assets
+Source repository: https://github.com/Zerconda/zerconda-assets
 
 | GitHub source | Destination on GoDaddy |
 |---|---|

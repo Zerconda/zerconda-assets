@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 // Real 1K photo-scanned CC0 maps built by GitHub Actions.
 // Falls back to the existing world materials if a download is missing.
-const BASE='https://raw.githubusercontent.com/nonasbrandon-commits/zerconda-assets/main/realistic-assets/urban-pbr/';
+const BASE='https://raw.githubusercontent.com/Zerconda/zerconda-assets/main/realistic-assets/urban-pbr/';
 export function installUrbanPBR({scene,buildings=[],roads=[],sidewalks=[]}={}){
  const loader=new THREE.TextureLoader();
  const cache=new Map();

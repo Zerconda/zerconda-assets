@@ -16,7 +16,7 @@ export function createCoffeeShop(scene,{x=-28,z=-132,getPlayer=()=>null,getOccup
   fabric=mat(0x466e69,.95),metal=mat(0x9aa6a6,.32,.7);
  // Existing photographic brickwork makes the recovered exterior consistent with the upgraded patio.
  const brickLoader=new THREE.TextureLoader();
- const brickTexture=brickLoader.load('https://raw.githubusercontent.com/nonasbrandon-commits/zerconda-assets/main/realistic-assets/expanded-models/brick-building/textures/modular_factory_facade_brick_diff_1k.jpg');
+ const brickTexture=brickLoader.load('https://raw.githubusercontent.com/Zerconda/zerconda-assets/main/realistic-assets/expanded-models/brick-building/textures/modular_factory_facade_brick_diff_1k.jpg');
  brickTexture.colorSpace=THREE.SRGBColorSpace;brickTexture.wrapS=brickTexture.wrapT=THREE.RepeatWrapping;brickTexture.repeat.set(3,1);brick.map=brickTexture;
  const cube=new THREE.BoxGeometry(1,1,1);
  function box(x,y,z,w,h,d,m){const o=new THREE.Mesh(cube,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.receiveShadow=true;root.add(o);return o;}
@@ -104,7 +104,7 @@ export function createCoffeeShop(scene,{x=-28,z=-132,getPlayer=()=>null,getOccup
  for(const px of [-10,10])for(const pz of [11,17])shrub(px,pz,Math.round(px+pz+20));
  // Load a real, textured botanical GLTF already stored in this GitHub repository.
  // The procedural leaf cluster is only the fallback if the asset request fails.
- const plantUrl='https://raw.githubusercontent.com/nonasbrandon-commits/zerconda-assets/main/realistic-assets/expanded-models/foliage/nettle_plant_1k.gltf';
+ const plantUrl='https://raw.githubusercontent.com/Zerconda/zerconda-assets/main/realistic-assets/expanded-models/foliage/nettle_plant_1k.gltf';
  new GLTFLoader().load(plantUrl,gltf=>{
   // The source scene is a six-plant nursery lineup, not one centered shrub.
   // Fit individual specimens to the soil bed instead of cloning the whole lineup.

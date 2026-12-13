@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import {createRealisticOcean} from './realistic-ocean.js?v=20261118-wall-mystery-v111';
 // Zerconda South Beach, reachable on foot from the southern city edge at z=168.
 // Tiled sand PBR, animated layered water, foam, dunes, boardwalk, umbrellas and palms.
-export function createZercondaBeach(scene,{base='https://raw.githubusercontent.com/nonasbrandon-commits/zerconda-assets/main/',prepareModel=async()=>{},roadMaterial=null,roadCenters=undefined}={}){
+export function createZercondaBeach(scene,{base='https://raw.githubusercontent.com/Zerconda/zerconda-assets/main/',prepareModel=async()=>{},roadMaterial=null,roadCenters=undefined}={}){
  const root=new THREE.Group();root.name='Zerconda South Beach';scene.add(root);
  const sand=createBeachSandMaterial();
  const wood=new THREE.MeshStandardMaterial({color:0x927055,roughness:.87});

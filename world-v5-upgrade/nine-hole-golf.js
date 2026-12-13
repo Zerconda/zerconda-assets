@@ -80,7 +80,7 @@ export function createNineHoleGolf(course,{origin,materials,tree,getPlayer,clubh
  }
  // Photographic stone paving, with a darker edging strip under each path.
  const stoneLoader=new THREE.TextureLoader();
- const stoneMap=stoneLoader.load('https://raw.githubusercontent.com/nonasbrandon-commits/zerconda-assets/main/realistic-assets/pbr/PavingStones070/PavingStones070_1K-JPG_Color.jpg');
+ const stoneMap=stoneLoader.load('https://raw.githubusercontent.com/Zerconda/zerconda-assets/main/realistic-assets/pbr/PavingStones070/PavingStones070_1K-JPG_Color.jpg');
  stoneMap.wrapS=stoneMap.wrapT=THREE.RepeatWrapping;stoneMap.colorSpace=THREE.SRGBColorSpace;stoneMap.repeat.set(1,1);stoneMap.anisotropy=4;
  const stone=new THREE.MeshStandardMaterial({map:stoneMap,color:0xd5cfc1,roughness:1});
  const edging=new THREE.MeshStandardMaterial({color:0x777e70,roughness:1});

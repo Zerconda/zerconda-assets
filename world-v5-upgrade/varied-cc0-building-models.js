@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 // Optional Kenney CC0 building accents: 19 distinct commercial GLB models
 // already committed under realistic-assets/cc0-city-buildings.
 // This module never blocks world startup and does not replace existing collision meshes.
-const BASE='https://raw.githubusercontent.com/nonasbrandon-commits/zerconda-assets/main/realistic-assets/cc0-city-buildings/';
+const BASE='https://raw.githubusercontent.com/Zerconda/zerconda-assets/main/realistic-assets/cc0-city-buildings/';
 const NAMES=['commercial-building-a','commercial-building-b','commercial-building-c','commercial-building-d','commercial-building-e','commercial-building-f','commercial-building-g','commercial-building-h','commercial-building-i','commercial-building-j','commercial-building-k','commercial-building-l','commercial-building-m','commercial-building-n','commercial-building-skyscraper-a','commercial-building-skyscraper-b','commercial-building-skyscraper-c','commercial-building-skyscraper-d','commercial-building-skyscraper-e'];
 export function loadVariedBuildingModels({scene,locations=[],maxHeight=28}={}){
  const loader=new GLTFLoader(),loaded=[];

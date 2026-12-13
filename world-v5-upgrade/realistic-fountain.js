@@ -3,7 +3,7 @@ import {GROUND_LEVEL} from './ground-level.js?v=20261119-level-ground-v117';
 import * as THREE from 'three';
 // Replacement fountain: eliminates the black GLB geometry entirely.
 // Physically lit limestone tiers, clear water, water jets and a walkable plaza.
-const BASE='https://raw.githubusercontent.com/nonasbrandon-commits/zerconda-assets/main/';
+const BASE='https://raw.githubusercontent.com/Zerconda/zerconda-assets/main/';
 export async function installRealisticFountain({scene,centerX=48,centerZ=48,renderer}={}){
  const root=new THREE.Group();root.position.set(centerX,0,centerZ);root.name='Zerconda rebuilt limestone fountain';scene.add(root);
  const loader=new THREE.TextureLoader();

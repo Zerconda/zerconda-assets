@@ -9,7 +9,7 @@
 // Do NOT also instantiate the old procedural fountain, benches, or flowers.
 export async function installWalkableFountainPlaza({THREE,GLTFLoader,scene,centerX=48,centerZ=48}){
  const loader=new GLTFLoader();
- const url='https://raw.githubusercontent.com/nonasbrandon-commits/zerconda-assets/main/realistic-assets/fountain/zerconda_walkable_fountain_plaza.glb';
+ const url='https://raw.githubusercontent.com/Zerconda/zerconda-assets/main/realistic-assets/fountain/zerconda_walkable_fountain_plaza.glb';
  const model=await loader.loadAsync(url);
  const root=model.scene;
  root.position.set(centerX,0,centerZ);

@@ -193,7 +193,7 @@ choose the life you want to lead, and complete objectives to earn and spend Zer 
 <section id="play">
 <h2>Play</h2>
 <p>Zerconda runs in your web browser, with nothing to install. Walk with W A S D or the left stick, look around with the mouse or right stick, and use the on-screen buttons for doors, rides and activities.</p>
-<p><a class="play" href="https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/index.html?avatars=shared">Play Zerconda</a></p>
+<p><a class="play" href="https://zerconda.github.io/zerconda-assets/world-v5-upgrade/index.html?avatars=shared">Play Zerconda</a></p>
 </section>
 </main>
 """

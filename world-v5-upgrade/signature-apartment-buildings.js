@@ -2,7 +2,7 @@ import {createPhotoPlanter} from './photo-planter.js?v=20261119-performance-v147
 import * as THREE from 'three';
 // Shared real CC0 photo-scanned PBR maps already present in this repository.
 // Loading is non-blocking: existing brick colors remain visible if a texture fails.
-const URBAN_BASE='https://raw.githubusercontent.com/nonasbrandon-commits/zerconda-assets/main/realistic-assets/urban-pbr/';
+const URBAN_BASE='https://raw.githubusercontent.com/Zerconda/zerconda-assets/main/realistic-assets/urban-pbr/';
 const textureLoader=new THREE.TextureLoader();
 const masonryMaps=new Map();
 function loadMasonryMap(kind){

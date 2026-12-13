@@ -62,7 +62,7 @@ export function createClubSocial({getPose,onPresence,onGame,getGames,onFocus=()=
   try{
    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
    const {joinRoom}=await import('https://esm.sh/trystero@0.27.0?bundle');if(!opened){stopVoice();return;}
-   room=joinRoom({appId:'nonasbrandon-commits.github.io/zerconda-assets',identity:'none',maxUsers:12,relayConfig:{urls:RELAYS,redundancy:3}},'club-zerconda-voice-v1');
+   room=joinRoom({appId:'zerconda.github.io/zerconda-assets',identity:'none',maxUsers:12,relayConfig:{urls:RELAYS,redundancy:3}},'club-zerconda-voice-v1');
    await room.addStream(stream,{metadata:{type:'clubvoice'}});voice.textContent='Voice on · waiting';
    room.onUserJoin(({userId})=>{voice.textContent='Voice on';room.addStream(stream,{target:userId,metadata:{type:'clubvoice'}}).catch(()=>{});});
    room.onPeerStream((remote,{userId})=>{audio.get(userId)?.remove();const player=document.createElement('audio');player.autoplay=true;player.srcObject=remote;document.body.appendChild(player);audio.set(userId,player);player.play().catch(()=>append('Club','Tap Voice to enable incoming audio.'));});

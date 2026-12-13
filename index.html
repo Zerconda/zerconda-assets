@@ -27,7 +27,7 @@ nav.main svg{width:18px;height:18px}
 
 /* hero */
 .hero{position:relative;min-height:calc(100vh - 64px);display:flex;flex-direction:column;justify-content:center;overflow:hidden;
- background:linear-gradient(90deg,rgba(5,12,24,.8) 0,rgba(5,12,24,.66) 30%,rgba(5,12,24,.3) 52%,rgba(5,12,24,.2) 70%,rgba(5,12,24,.38) 100%),linear-gradient(0deg,rgba(5,12,24,.6) 0,transparent 30%),linear-gradient(rgba(5,12,24,.12),rgba(5,12,24,.12)),url("https://nonasbrandon-commits.github.io/zerconda-assets/site/hero-cars-v4.webp") center 62%/cover no-repeat}
+ background:linear-gradient(90deg,rgba(5,12,24,.8) 0,rgba(5,12,24,.66) 30%,rgba(5,12,24,.3) 52%,rgba(5,12,24,.2) 70%,rgba(5,12,24,.38) 100%),linear-gradient(0deg,rgba(5,12,24,.6) 0,transparent 30%),linear-gradient(rgba(5,12,24,.12),rgba(5,12,24,.12)),url("https://zerconda.github.io/zerconda-assets/site/hero-cars-v4.webp") center 62%/cover no-repeat}
 .wrap{width:min(1220px,92vw);margin:0 auto}
 .hero .wrap{display:grid;grid-template-columns:1.25fr .85fr;gap:40px;align-items:start;padding:84px 0 40px}
 .hero .intro{display:flex;flex-direction:column;align-items:center;text-align:center}
@@ -136,7 +136,7 @@ footer nav a:hover{color:#fff}
     <h2 class="serif">Welcome back, <span data-name></span>!</h2>
     <p class="lead">You're logged in as <b data-email></b>. Your homes, character and progress are saved to your account.</p>
     <p class="lead" style="font:12px monospace;word-break:break-all;opacity:.85">User ID: <span data-id></span></p>
-    <a class="btn" style="text-align:center;text-decoration:none" href="https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/index.html?avatars=shared" data-play>Play Zerconda</a>
+    <a class="btn" style="text-align:center;text-decoration:none" href="https://zerconda.github.io/zerconda-assets/world-v5-upgrade/index.html?avatars=shared" data-play>Play Zerconda</a>
     <p class="switch" style="margin-top:12px"><a data-change>Change email or password</a> &nbsp;·&nbsp; <a data-logout>Log out</a></p>
    </div>
    <form class="form" id="form-change" hidden autocomplete="on">
@@ -184,8 +184,8 @@ footer nav a:hover{color:#fff}
 <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 <script type="module">
 // Player accounts: email + password, one permanent user ID per account (same accounts as in the game).
-import {current, signUp, signIn, signOut, changeLogin, handoff} from "https://nonasbrandon-commits.github.io/zerconda-assets/site/zaccount.js?v=1";
-const GAME = "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/index.html?avatars=shared";
+import {current, signUp, signIn, signOut, changeLogin, handoff} from "https://zerconda.github.io/zerconda-assets/site/zaccount.js?v=1";
+const GAME = "https://zerconda.github.io/zerconda-assets/world-v5-upgrade/index.html?avatars=shared";
 const $ = id => document.getElementById(id);
 const tabs = {create: $("tab-create"), login: $("tab-login")};
 const forms = {create: $("form-create"), login: $("form-login"), change: $("form-change")};

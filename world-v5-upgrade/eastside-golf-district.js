@@ -11,7 +11,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 export function createEastsideGolfDistrict(scene,{x=425,z=-48,getPlayer}={}){
  const root=new THREE.Group();root.name='Zerconda Nine-Hole Golf Club';scene.add(root);
  const mat=(color,roughness=.94)=>new THREE.MeshStandardMaterial({color,roughness});
- const assetBase='https://raw.githubusercontent.com/nonasbrandon-commits/zerconda-assets/main/realistic-assets/pbr/';
+ const assetBase='https://raw.githubusercontent.com/Zerconda/zerconda-assets/main/realistic-assets/pbr/';
  const textureLoader=new THREE.TextureLoader();
  function pbrGround(folder,repeat,tint){
   const prefix=assetBase+folder+'/'+folder+'_1K-JPG_';
@@ -44,7 +44,7 @@ export function createEastsideGolfDistrict(scene,{x=425,z=-48,getPlayer}={}){
  const layout=createNineHoleGolf(course,{origin:{x,z},materials:{rough,fairway,green,sand,walk},tree,getPlayer});
  const groves=addGolfGroves(course,{origin:{x,z},holes:layout.holes,pathCurves:layout.pathCurves});
  // Swap placeholder foliage for real modeled leafy trees stored in Zerconda assets.
- const treeUrl='https://raw.githubusercontent.com/nonasbrandon-commits/zerconda-assets/main/realistic-assets/trees-and-vehicles/trees/leafy-island-tree.glb';
+ const treeUrl='https://raw.githubusercontent.com/Zerconda/zerconda-assets/main/realistic-assets/trees-and-vehicles/trees/leafy-island-tree.glb';
  new GLTFLoader().load(treeUrl,gltf=>{
   const original=gltf.scene,bb=new THREE.Box3().setFromObject(original),sz=bb.getSize(new THREE.Vector3());
   if(sz.y<.01)return;

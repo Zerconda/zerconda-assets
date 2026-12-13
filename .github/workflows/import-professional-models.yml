@@ -17,7 +17,7 @@ jobs:
           cat > /tmp/import_models.py <<'PY'
           import json,urllib.request,pathlib,os,re,hashlib,time
           BASE='https://api.polyhaven.com'
-          HEAD={'User-Agent':'Zerconda-V5-Asset-Importer/1.0 (github.com/nonasbrandon-commits/zerconda-assets)'}
+          HEAD={'User-Agent':'Zerconda-V5-Asset-Importer/1.0 (github.com/Zerconda/zerconda-assets)'}
           LIMIT=24_000_000
           root=pathlib.Path('realistic-assets/professional-models');root.mkdir(parents=True,exist_ok=True)
           def get(url):

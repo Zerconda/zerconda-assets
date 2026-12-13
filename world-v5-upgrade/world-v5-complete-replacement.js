@@ -231,7 +231,7 @@ await yieldStartup();
 
 // Keep existing index.html importmap and <script type="module" src="./world.js">.
 // Does not call any old tree/lamp/car spawn loops.
-const BASE='https://raw.githubusercontent.com/nonasbrandon-commits/zerconda-assets/main/';
+const BASE='https://raw.githubusercontent.com/Zerconda/zerconda-assets/main/';
 await yieldStartup();
 
 const PATH={

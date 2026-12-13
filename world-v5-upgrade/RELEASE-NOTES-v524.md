@@ -1,1 +1,0 @@
-Opens the marked H24 rear/east fence corner and removes its collision barrier while retaining neighboring fences. Adds six distinct walkers to both sidewalks of the museum-side street, using existing rigged models, local routes, smooth movement and 1.55 m clearance. Preserves Objectives, Player/held-item layout and the museum film.

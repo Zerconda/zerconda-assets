@@ -1,1 +1,0 @@
-Adds an Objectives control to the top bar with a personal checklist, completion tracking, custom objectives and saved progress. Moves Item in your hand directly below Player. Adapts the top controls to desktop and narrow phone screens. Preserves cab requests, player settings, held-item behavior and the presenter-only museum film from v522.

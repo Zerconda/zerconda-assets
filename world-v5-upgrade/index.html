@@ -29,7 +29,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:
 @keyframes zlstripe{to{background-position:2.05em 0}}
 .zl-bar b{position:absolute;right:.85em;top:50%;transform:translateY(-50%);font:800 1.3em system-ui,Segoe UI,sans-serif;color:#fff;text-shadow:0 0 .3em #000}
 #boot-status .zl-card #low-graphics,#boot-status .zl-card #retry-world{font:600 1.08em system-ui,Segoe UI,sans-serif!important;color:#fff!important;background:linear-gradient(#123266,#07183a)!important;border:.12em solid #56baff!important;border-radius:1.2em!important;padding:.42em 1.9em!important;margin:0 .25em!important;box-shadow:0 0 .6em #2a9dff88;cursor:pointer}
-#boot-status .zl-card #low-graphics:disabled{opacity:.75;cursor:default}
+#boot-status .zl-card #low-graphics:disabled{opacity:.75;cursor:default}#boot-status .zl-card #low-graphics,#boot-status .zl-card #boot-stage{display:none!important}#boot-status .zl-card .zl-bar{margin-bottom:.2em}
 html[data-zerconda-mobile] #boot-status .zl-card{width:auto}
 #boot-status.zl-out .zl-card{opacity:0}
 #boot-status{background:transparent!important;pointer-events:none}#boot-status:before,#loading-shot,#mobile-loading-brand{display:none!important}
@@ -71,9 +71,9 @@ addEventListener('zerconda-playable',()=>window.zercondaBooting=false,{once:true
   }
  }catch{}
 })();
-</script><script>document.documentElement.classList.add("zl-loading");addEventListener("zerconda-playable",()=>document.documentElement.classList.remove("zl-loading"));</script><script type="module" src="./site-analytics.js?v=525"></script>
+</script><script>document.documentElement.classList.add("zl-loading");addEventListener("zerconda-playable",()=>document.documentElement.classList.remove("zl-loading"));</script><script>/* owner request: arrow keys must drive - a dropdown lets go of the keyboard once a choice is made */addEventListener("change",e=>{if(e.target&&e.target.tagName==="SELECT")setTimeout(()=>e.target.blur(),0)},!0);</script><script type="module" src="./site-analytics.js?v=525"></script>
 </head><body>
-<div id="zl-intro" aria-hidden="true"><img src="./assets/zerconda-intro-v1.webp" alt="" fetchpriority="high" decoding="async"></div><div id="boot-status" role="status" aria-live="polite"><div id="mobile-loading-brand">ZERCONDA<span>THE VIRTUAL WORLD</span></div><img id="loading-shot" hidden data-src="./assets/loading-zerconda-v223.webp" alt="Zerconda — The Virtual World" fetchpriority="high" decoding="async"><div class="loading-card zl-card"><p id="boot-message">Loading your world…</p><p id="boot-stage" style="font:600 16px/1.4 system-ui;color:#e1f0f2;margin:10px 0">v767 · Starting</p><div class="zl-bar"><i></i><b>0%</b></div><button id="retry-world" hidden>Retry loading</button><button id="low-graphics" type="button">Use reduced graphics</button><details id="boot-details" hidden><summary>Loading details</summary><pre id="startup-error-details"></pre></details><div class="loading-bar" aria-hidden="true"></div></div></div>
+<div id="zl-intro" aria-hidden="true"><img src="./assets/zerconda-intro-v1.webp" alt="" fetchpriority="high" decoding="async"></div><div id="boot-status" role="status" aria-live="polite"><div id="mobile-loading-brand">ZERCONDA<span>THE VIRTUAL WORLD</span></div><img id="loading-shot" hidden data-src="./assets/loading-zerconda-v223.webp" alt="Zerconda — The Virtual World" fetchpriority="high" decoding="async"><div class="loading-card zl-card"><p id="boot-message">Loading your world…</p><p id="boot-stage" style="font:600 16px/1.4 system-ui;color:#e1f0f2;margin:10px 0">v767 · Starting</p><div class="zl-bar"><i></i><b>0%</b></div><button id="retry-world" hidden>Retry loading</button><button id="low-graphics" type="button" hidden>Use reduced graphics</button><details id="boot-details" hidden><summary>Loading details</summary><pre id="startup-error-details"></pre></details><div class="loading-bar" aria-hidden="true"></div></div></div>
 <script>
 if(document.documentElement.dataset.zercondaMode==='full'&&document.documentElement.dataset.zercondaMobile!=='true'){
  /* desktop: no loading picture - the camera looks over the town while it loads */
@@ -89,7 +89,7 @@ if(document.documentElement.dataset.zercondaMode==='full'&&document.documentElem
  const low=document.getElementById('low-graphics'),isReduced=()=>/^reduced/.test(mode);
  const refresh=()=>{low.disabled=isReduced();low.textContent=isReduced()?'Reduced graphics enabled':'Use reduced graphics';low.title=isReduced()?'Reduced graphics are already enabled.':'';stage.textContent='v767 · '+mode+' graphics · '+phase+' · '+Math.round((performance.now()-started)/1000)+'s';};
  window.zercondaBootGraphics=text=>{mode=text;refresh();};window.zercondaBootStage=text=>{if(text!==phase){lastProgress=performance.now();if(slow&&!failed){slow=false;retry.hidden=true;message.textContent='Loading your world…';}}phase=text;refresh();};
- const timer=setInterval(()=>{refresh();if(!painted&&!failed&&!slow&&performance.now()-lastProgress>=45000){slow=true;retry.hidden=false;message.textContent=isReduced()?'Still loading. This stage has not changed. You can retry loading.':'Still loading. If this stage stays unchanged, you can retry or use reduced graphics.';}},1000);refresh();
+ const timer=setInterval(()=>{refresh();},1000);refresh();
  for(const type of ['keydown','keyup','pointerdown','pointerup','pointermove','wheel','touchstart','touchmove'])addEventListener(type,e=>{if(!panel.hidden&&!panel.contains(e.target)){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();}else if(!panel.hidden&&['keydown','keyup'].includes(type)&&e.key!=='Tab'&&e.key!=='Enter'){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();}},{capture:true,passive:false});
  const reload=()=>{if(isReduced())return;const url=new URL(location.href);url.searchParams.set('graphics','low');url.searchParams.set('reconnect',Date.now().toString());location.replace(url.href);};
  retry.onclick=()=>{const url=new URL(location.href);url.searchParams.set('reconnect',Date.now().toString());location.replace(url.href);};document.getElementById('low-graphics').onclick=reload;
@@ -103,7 +103,7 @@ if(document.documentElement.dataset.zercondaMode==='full'&&document.documentElem
  addEventListener('zerconda-overlook',()=>setTimeout(fadeIntro,Math.max(0,2500-(performance.now()-introT0))));
  const prevStage=window.zercondaBootStage;window.zercondaBootStage=t=>{setStagePct(t);prevStage(t);};
  addEventListener('zerconda-playable',()=>{painted=true;target=shown=100;barFill.style.width='100%';barPct.textContent='100%';fadeIntro();clearInterval(timer);panel.classList.add('zl-out');setTimeout(()=>{clearInterval(pctTimer);panel.hidden=true;},650);});
- const fail=text=>{if(painted&&!/Graphics memory was lost/.test(text))return;painted=false;failed=true;panel.hidden=false;panel.classList.remove('zl-out');retry.hidden=false;message.textContent=isReduced()?'Loading could not finish. Retry loading. Reduced graphics are already enabled.':'Loading could not finish. Retry loading or use reduced graphics.';document.getElementById('boot-details').hidden=false;details.textContent=stage.textContent+'\n'+text;};
+ const fail=text=>{if(painted&&!/Graphics memory was lost/.test(text))return;painted=false;failed=true;panel.hidden=false;panel.classList.remove('zl-out');retry.hidden=false;message.textContent='Loading could not finish. Please retry.';document.getElementById('boot-details').hidden=false;details.textContent=stage.textContent+'\n'+text;};
  addEventListener('zerconda-load-failed',e=>fail(String(e.detail)));addEventListener('error',e=>{if(e.message)fail(e.message);});addEventListener('unhandledrejection',e=>fail(e.reason?.message||String(e.reason)));
 
 
@@ -142,12 +142,12 @@ async function loadTown(){
  if(document.documentElement.dataset.zercondaMode==='plaza'){
   window.zercondaBootGraphics('reduced (mobile plaza)');
   window.zercondaBootStage('Opening the mobile plaza');
-  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261208-v108');
+  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261208-v109');
   startMobilePlaza();
   return;
  }
  window.zercondaBootStage('Loading game and graphics modules');
- const world=await import('./world-runtime-v767.js?v=20261208-v108');
+ const world=await import('./world-runtime-v767.js?v=20261208-v109');
  world.startWorld();
  document.getElementById('boot-message').textContent='Preparing your character…';
  await world.initialReady;

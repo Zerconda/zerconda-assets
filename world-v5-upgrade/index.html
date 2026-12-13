@@ -94,7 +94,7 @@ if(document.documentElement.dataset.zercondaMode==='full'&&document.documentElem
  const reload=()=>{if(isReduced())return;const url=new URL(location.href);url.searchParams.set('graphics','low');url.searchParams.set('reconnect',Date.now().toString());location.replace(url.href);};
  retry.onclick=()=>{const url=new URL(location.href);url.searchParams.set('reconnect',Date.now().toString());location.replace(url.href);};document.getElementById('low-graphics').onclick=reload;
  const intro=document.getElementById('zl-intro'),introImg=intro.querySelector('img'),card=panel.querySelector('.zl-card'),barFill=panel.querySelector('.zl-bar i'),barPct=panel.querySelector('.zl-bar b');
- const place=()=>{const r=introImg.getBoundingClientRect();if(!r.width)return;let w=r.width*.391,l=r.left+r.width*.304,t=r.top+r.height*.733;const vw=innerWidth,vh=innerHeight;const minW=Math.min(vw*.92,330);if(w<minW){l+=(w-minW)/2;w=minW}if(w>vw*.94){w=vw*.94}l=Math.max(vw*.03,Math.min(l,vw-w-vw*.03));card.style.width=w+'px';card.style.left=l+'px';card.style.fontSize=(w/713*16)+'px';const h=card.offsetHeight;t=Math.min(t,vh-h-Math.max(10,vh*.02));card.style.top=Math.max(8,t)+'px';};
+ const place=()=>{const r=introImg.getBoundingClientRect();if(!r.width){const vw=innerWidth,vh=innerHeight,w=Math.min(card.offsetWidth||vw*.4,vw*.94),h=card.offsetHeight;card.style.left=Math.max(vw*.03,(vw-w)/2)+'px';card.style.top=Math.max(8,Math.min(vh*.733,vh-h-Math.max(10,vh*.02)))+'px';return}let w=r.width*.391,l=r.left+r.width*.304,t=r.top+r.height*.733;const vw=innerWidth,vh=innerHeight;const minW=Math.min(vw*.92,330);if(w<minW){l+=(w-minW)/2;w=minW}if(w>vw*.94){w=vw*.94}l=Math.max(vw*.03,Math.min(l,vw-w-vw*.03));card.style.width=w+'px';card.style.left=l+'px';card.style.fontSize=(w/713*16)+'px';const h=card.offsetHeight;t=Math.min(t,vh-h-Math.max(10,vh*.02));card.style.top=Math.max(8,t)+'px';};
  introImg.complete?place():introImg.addEventListener('load',place);addEventListener('resize',place);place();
  const STAGES=[[/modules/i,3],[/Starting graphics/i,6],[/Creating the scene/i,9],[/Software graphics/i,11],[/apartment gardens/i,14],[/apartment exteriors/i,24],[/tag warehouse/i,30],[/gun store/i,33],[/town park/i,36],[/city services/i,39],[/your character/i,43],[/town activities/i,47],[/forest/i,68],[/texture memory/i,80],[/account homes/i,85],[/first view/i,90],[/Restoring position/i,92],[/sky and materials/i,94],[/roads and local/i,96]];
  let target=1,shown=0;const setStagePct=t=>{for(const[re,v]of STAGES)if(re.test(t)){target=Math.max(target,v);break}};
@@ -142,12 +142,12 @@ async function loadTown(){
  if(document.documentElement.dataset.zercondaMode==='plaza'){
   window.zercondaBootGraphics('reduced (mobile plaza)');
   window.zercondaBootStage('Opening the mobile plaza');
-  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261208-v113');
+  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261208-v114');
   startMobilePlaza();
   return;
  }
  window.zercondaBootStage('Loading game and graphics modules');
- const world=await import('./world-runtime-v767.js?v=20261208-v113');
+ const world=await import('./world-runtime-v767.js?v=20261208-v114');
  world.startWorld();
  document.getElementById('boot-message').textContent='Preparing your character…';
  await world.initialReady;

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script>/* not signed in: go straight to the home page before any loading screen shows */(function(){try{if(/za=/.test(location.hash)||/[?&]nosignin/.test(location.search))return;var S=JSON.parse(localStorage.getItem("zerconda.account.session.v1")||"null");if(S&&(S.msk||S.akey))return;var M=JSON.parse(localStorage.getItem("zerconda.admin.remembered-session.v1")||"null");if(M&&M.ownerId==="admin"&&M.verified===true)return;document.documentElement.style.visibility="hidden";location.replace("https://zerconda.github.io/zerconda-assets/index.html#login")}catch(e){}})();</script>
 <title>Zerconda | Walkable 3D World</title>
 <style>/* No pop-up messages anywhere in the game: only the action buttons (talk, enter, use...) appear. */#town-toast,#zerconda-weapon-status{display:none!important}</style>
 <style>
@@ -142,12 +142,12 @@ async function loadTown(){
  if(document.documentElement.dataset.zercondaMode==='plaza'){
   window.zercondaBootGraphics('reduced (mobile plaza)');
   window.zercondaBootStage('Opening the mobile plaza');
-  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261208-v118');
+  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261208-v119');
   startMobilePlaza();
   return;
  }
  window.zercondaBootStage('Loading game and graphics modules');
- const world=await import('./world-runtime-v767.js?v=20261208-v118');
+ const world=await import('./world-runtime-v767.js?v=20261208-v119');
  world.startWorld();
  document.getElementById('boot-message').textContent='Preparing your character…';
  await world.initialReady;

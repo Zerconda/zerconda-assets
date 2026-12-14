@@ -44,3 +44,12 @@ create trigger on_auth_user_created after insert on auth.users
 
 -- Upgrading an earlier setup: add the state column if the table already existed.
 alter table public.player_saves add column if not exists state jsonb;
+
+-- Access for the game (newer Supabase projects don't grant this automatically).
+-- Row-level security above still limits every player to their own save.
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles to anon, authenticated;
+grant update (display_name) on public.profiles to authenticated;
+drop policy if exists "own profile: update" on public.profiles;
+create policy "own profile: update" on public.profiles for update using (auth.uid() = id) with check (auth.uid() = id);
+grant select, insert, update on public.player_saves to authenticated;

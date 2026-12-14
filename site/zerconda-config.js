@@ -1,6 +1,4 @@
-// Zerconda online accounts (Supabase). Paste the project's URL and its public
-// "anon" key here (Supabase dashboard → Project Settings → API). The anon key is
-// meant to be public; the database's row-level security rules protect the data.
-// While these are empty, the site falls back to device-only play.
-export const SUPABASE_URL = "";
-export const SUPABASE_ANON_KEY = "";
+// Zerconda online accounts and saves (Supabase). The publishable key is meant to be public;
+// the database's row-level security rules make sure each player can only read and write their own save.
+export const SUPABASE_URL = "https://hjjskzkjdmezyvsetioj.supabase.co";
+export const SUPABASE_ANON_KEY = "sb_publishable_NWvJcB0qUYIAkP76GI9qgg_7SBmCfJG";

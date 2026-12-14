@@ -52,8 +52,8 @@ form.contact button{justify-self:start;font:inherit;font-weight:800;padding:11px
  <p class="muted" id="contact-note" role="status"></p>
 </form>
 <script>
-// Messages go to support@zerconda.com by FormSubmit (formsubmit.co) and are also saved to the Zerconda database,
-// so nothing is lost even if the email service is down.
+// Messages are saved straight to Zerconda's own database (no outside email service).
+// Only the Zerconda admin account can read them, on the private inbox page.
 const SB_URL = "https://hjjskzkjdmezyvsetioj.supabase.co", SB_KEY = "sb_publishable_NWvJcB0qUYIAkP76GI9qgg_7SBmCfJG";
 document.getElementById("contact").onsubmit = async e => {
  e.preventDefault();
@@ -61,18 +61,12 @@ document.getElementById("contact").onsubmit = async e => {
  if (f._honey.value) return;
  btn.disabled = true; note.textContent = "Sending…";
  const msg = {name: f.name.value.trim(), email: f.email.value.trim(), subject: f.subject.value.trim(), message: f.message.value.trim()};
- let saved = false, mailed = false;
+ let saved = false;
  try {
   const r = await fetch(SB_URL + "/rest/v1/contact_messages", {method: "POST", headers: {"apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal"}, body: JSON.stringify(msg)});
   saved = r.ok;
  } catch {}
- try {
-  const r = await fetch("https://formsubmit.co/ajax/support@zerconda.com", {method: "POST", headers: {"Content-Type": "application/json", "Accept": "application/json"},
-   body: JSON.stringify({name: msg.name, email: msg.email, _replyto: msg.email, _subject: "[Zerconda] " + msg.subject, subject: msg.subject, message: msg.message, _template: "table", _captcha: "false"})});
-  const d = await r.json().catch(() => ({}));
-  mailed = r.ok && String(d.success) !== "false";
- } catch {}
- if (saved || mailed) { f.reset(); note.textContent = "Thanks! Your message was sent. We'll reply to the email you gave."; }
+ if (saved) { f.reset(); note.textContent = "Thanks! Your message was sent. We'll reply to the email you gave."; }
  else note.innerHTML = 'Sorry, your message couldn\'t be sent right now. Please email us directly at <a href="mailto:support@zerconda.com">support@zerconda.com</a>.';
  btn.disabled = false;
 };

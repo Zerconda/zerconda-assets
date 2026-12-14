@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inbox · Zerconda</title><meta name="robots" content="noindex,nofollow">
+<style>
+:root{--bg:#0b1524;--panel:#111e33;--line:#24365a;--text:#e9eef7;--muted:#9fb0c8;--blue:#3d8bff;--gold:#e8b84a}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#1c3a6b 0,transparent 60%),var(--bg);color:var(--text);
+ font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:#8fbaff} a:hover{color:#fff}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 26px;border-bottom:1px solid var(--line)}
+header .brand{display:inline-block;padding:11px 20px;text-decoration:none;font:700 22px/1 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;letter-spacing:.05em;color:#f3f1e7;
+ background:radial-gradient(ellipse at 50% 0%,#16436488,transparent 65%),repeating-linear-gradient(135deg,#ffffff03 0 1px,transparent 1px 4px),linear-gradient(145deg,#132635,#030b12 80%);border:2px solid #b7c9d8;border-radius:16px;
+ box-shadow:inset 0 0 0 2px #182a39,inset 0 0 0 4px #647d91,inset 0 0 20px #008acc38,0 0 0 2px #07111d,0 0 0 3px #748a9b,0 0 14px #00adff77,0 8px 24px #0009;text-shadow:0 1px 1px #000,0 0 3px #6fd0ff,0 0 7px #3fb8ffdd,0 0 13px #1e9cffaa}
+header nav a{margin-left:20px;color:var(--muted);text-decoration:none;font-weight:600}
+header nav a:hover{color:#fff}
+main{max-width:980px;margin:0 auto;padding:40px 24px 80px}
+h1{font-family:Georgia,"Times New Roman",serif;font-variant:small-caps;font-size:46px;line-height:1.1;margin:0 0 8px}
+h1 span{color:var(--blue)}
+.lead{font-size:20px;color:var(--muted);margin:0 0 32px}
+h2{font-family:Georgia,"Times New Roman",serif;font-variant:small-caps;font-size:30px;margin:56px 0 12px;border-bottom:2px solid var(--gold);padding-bottom:6px;display:inline-block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:20px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card b{display:block;color:#fff;margin-bottom:4px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:12px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--gold);font-weight:700}
+.file{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14px;overflow-wrap:anywhere}
+.file h3{font-size:14px;margin:0 0 6px;color:var(--gold);font-family:ui-monospace,Menlo,monospace}
+.file h4{margin:10px 0 4px;font-size:15px}
+.file p,.file ul{margin:6px 0;color:#cfd8e6}
+details.file summary{cursor:pointer;color:var(--gold);font-family:ui-monospace,Menlo,monospace}
+.muted{color:var(--muted)}
+a.play{display:inline-block;padding:11px 20px;border-radius:8px;background:var(--gold);color:#1b1407;font-weight:800;text-decoration:none}
+footer{border-top:1px solid var(--line);padding:22px 28px;color:var(--muted);font-size:14px;text-align:center}
+footer .foot{margin-bottom:8px} footer .foot a{margin:0 10px;color:var(--muted);text-decoration:none} footer .foot a:hover{color:#fff}
+form.contact{display:grid;gap:12px;max-width:560px} form.contact label{display:grid;gap:4px;font-weight:600}
+form.contact input,form.contact textarea{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+form.contact button{justify-self:start;font:inherit;font-weight:800;padding:11px 22px;border:0;border-radius:8px;background:var(--blue);color:#fff;cursor:pointer}
+.msg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:12px 0}
+.msg.unread{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.msg .top{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:baseline}
+.msg .subj{font-weight:800;font-size:18px}.msg .from{color:var(--muted);font-size:14px}
+.msg .body{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0;color:#dfe6f1}
+.msg .acts{display:flex;gap:10px;flex-wrap:wrap}
+.msg .acts a,.msg .acts button,.bar button{font:inherit;font-size:14px;font-weight:700;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#16263f;color:var(--text);cursor:pointer;text-decoration:none}
+.msg .acts .del{border-color:#6b2a2a;color:#ffb3b3}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.pill{background:var(--blue);color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:800}
+</style></head>
+<body>
+<header><a class="brand" href="./">ZERCONDA</a></header>
+<main><h1>Inbox</h1>
+<p class="muted">Messages sent from the Contact Us page. Only the Zerconda admin account can read them.</p>
+<form class="contact" id="login" hidden>
+ <label>Admin email<input name="email" type="email" autocomplete="username" required></label>
+ <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+ <button type="submit">Sign in</button>
+ <p class="muted" id="login-note" role="status"></p>
+</form>
+<section id="box" hidden>
+ <div class="bar"><span id="count" class="muted"></span><button id="refresh" type="button">Refresh</button><button id="out" type="button">Sign out of inbox</button></div>
+ <div id="list"></div>
+</section>
+<script type="module">
+// Private inbox. The database only lets accounts listed as site admins read, mark or delete these messages;
+// everyone else gets an empty list, even if they find this page.
+import {authSignIn, tokens, freshToken} from "./site/zsupa.js?v=1";
+import {SUPABASE_URL as U, SUPABASE_ANON_KEY as K} from "./site/zerconda-config.js?v=2";
+const $ = id => document.getElementById(id);
+let tok = null, mine = null; // a sign-in made on this page lives only in memory, not in the browser's storage
+async function token(){ if (mine) return mine.access_token; const s = await freshToken(); return s?.access_token || null; }
+async function api(path, opt = {}){
+ const t = await token(); if (!t) throw Object.assign(new Error("signin"), {status: 401});
+ const r = await fetch(U + "/rest/v1/" + path, {...opt, headers: {apikey: K, Authorization: "Bearer " + t, "Content-Type": "application/json", Prefer: "return=minimal", ...(opt.headers || {})}});
+ if (!r.ok) throw Object.assign(new Error("Server error " + r.status), {status: r.status});
+ const x = await r.text(); return x ? JSON.parse(x) : null;
+}
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function load(){
+ $("list").innerHTML = '<p class="muted">Loading…</p>';
+ let rows;
+ try { rows = await api("contact_messages?select=id,created_at,name,email,subject,message,read_at&order=created_at.desc&limit=500"); }
+ catch(e){ if (e.status === 401) return showLogin(); $("list").innerHTML = '<p class="muted">Couldn\'t load messages. Try Refresh.</p>'; return; }
+ $("login").hidden = true; $("box").hidden = false;
+ const unread = rows.filter(r => !r.read_at).length;
+ $("count").innerHTML = rows.length ? rows.length + " message" + (rows.length > 1 ? "s" : "") + (unread ? ' <span class="pill">' + unread + ' new</span>' : "") : "";
+ if (!rows.length) { $("list").innerHTML = '<p class="muted">No messages. (If you expected some, make sure you signed in with the admin account.)</p>'; return; }
+ $("list").innerHTML = rows.map(r => `<article class="msg${r.read_at ? "" : " unread"}" data-id="${r.id}">
+  <div class="top"><span class="subj">${esc(r.subject)}</span><span class="from">${new Date(r.created_at).toLocaleString()}</span></div>
+  <div class="from">From ${esc(r.name)} · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a></div>
+  <div class="body">${esc(r.message)}</div>
+  <div class="acts"><a href="mailto:${encodeURIComponent(r.email)}?subject=${encodeURIComponent("Re: " + (r.subject || ""))}">Reply by email</a>
+  <button class="read" type="button">${r.read_at ? "Mark unread" : "Mark read"}</button><button class="del" type="button">Delete</button></div></article>`).join("");
+}
+$("list").onclick = async e => {
+ const b = e.target.closest("button"); if (!b) return; const card = b.closest(".msg"), id = card.dataset.id;
+ try {
+  if (b.classList.contains("del")) { if (!confirm("Delete this message for good?")) return; await api("contact_messages?id=eq." + id, {method: "DELETE"}); }
+  else await api("contact_messages?id=eq." + id, {method: "PATCH", body: JSON.stringify({read_at: card.classList.contains("unread") ? new Date().toISOString() : null})});
+ } catch {}
+ load();
+};
+function showLogin(){ $("box").hidden = true; $("login").hidden = false; }
+$("login").onsubmit = async e => {
+ e.preventDefault(); const f = e.target; $("login-note").textContent = "Signing in…";
+ try { mine = tokens(await authSignIn(f.email.value.trim(), f.password.value)); f.password.value = ""; $("login-note").textContent = ""; load(); }
+ catch(err){ $("login-note").textContent = err.message || "Couldn't sign in."; }
+};
+$("refresh").onclick = load;
+$("out").onclick = () => { mine = null; showLogin(); };
+(async () => { (await token()) ? load() : showLogin(); })();
+</script>
+</main><footer>© <span id="year">2026</span> Zerconda.com.</footer>
+<script>document.getElementById("year").textContent=new Date().getFullYear();</script>
+</body></html>

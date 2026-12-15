@@ -52,13 +52,16 @@ function maps(kind) {
 // fade below it. h = height on the crown (m); taper = scissor taper toward the
 // ears and nape; quiff = extra lift at the front top; coils = loose coils on top.
 export const HAIR_CUTS = {
- curls:    {surface: "curl", side: 0, back: 0, soft: .2, h: .0145, sideTrim: .45, uv: [11, 5.5], rough: .72, normal: 1.6, coils: 2000},
+ curls:    {surface: "curl", side: 0, back: 0, soft: .2, h: .024, sideTrim: .5, taper: .6, uv: [9, 4.5], rough: .66, normal: 2, coils: 3400, coilR: .0034},/* owner: rounded, voluminous tight ringlets like the reference */
  afro:     {surface: "curl", stubble: "fade", side: .64, back: .48, soft: .22, h: .024, sideTrim: .3, uv: [11, 5.5], rough: .74, normal: 1.6, coils: 2400},
  short:    {surface: "messy", side: 0, back: 0, soft: .2, h: .0078, sideTrim: .55, taper: 1, uv: [16, 8], rough: .74, normal: 1.8, coils: 2600, lock: .011, mess: .9},
  textured: {surface: "messy", side: 0, back: 0, soft: .2, h: .0085, sideTrim: .6, taper: 1, quiff: .013, uv: [14, 7], rough: .72, normal: 1.8, coils: 3000, lock: .013, mess: 1.4, spike: .004},
  fade:     {surface: "messy", stubble: "fade", side: .66, back: .5, soft: .2, h: .0075, sideTrim: .3, uv: [16, 8], rough: .74, normal: 1.8, coils: 2200, lock: .01, mess: 1.1},
- slick:    {surface: "combed", side: 0, back: 0, soft: .2, h: .0072, sideTrim: .55, taper: 1, uv: [18, 6], rough: .56, normal: 1.4, coils: 2600, lock: .022, mess: .25, flow: "back"},
- buzz:     {surface: "stubble", mass: false, stubble: "full", stubbleOpacity: .95, side: 0, back: 0, soft: .1, h: 0, sideTrim: 0, uv: [34, 17], rough: .9, normal: 1},
+ slick:    {surface: "combed", stubble: "fade", side: .42, back: .36, soft: .22, h: .0082, sideTrim: .45, taper: 1, uv: [20, 10], rough: .62, normal: 1.6, coils: 3400, lock: .011, mess: .5, flow: "back", lockLift: .45},/* owner: short textured crop brushed back with a low taper fade, like the reference */
+ // owner: the Fade follows skin tone - lighter tones get a swept-back combed top, darker tones a tight curly top; both over a skin fade
+ fadeLight: {surface: "combed", stubble: "fade", side: .62, back: .5, soft: .2, h: .0105, sideTrim: .3, taper: 1, quiff: .008, uv: [18, 7], rough: .5, normal: 1.5, coils: 3000, lock: .018, mess: .3, flow: "back", lockLift: .4},
+ fadeDark:  {surface: "curl", stubble: "fade", side: .66, back: .5, soft: .2, h: .0105, sideTrim: .3, uv: [13, 6.5], rough: .76, normal: 1.7, coils: 2600},
+ buzz:     {surface: "stubble", mass: false, stubble: "full", stubbleOpacity: 1, side: 0, back: 0, soft: .05, h: 0, sideTrim: 0, uv: [46, 23], rough: .9, normal: 1.3},/* owner: even short buzz with a crisp hairline */
 };
 export const HAIR_CUT_STYLES = new Set(Object.keys(HAIR_CUTS));
 // The cut: a short curly top with a high skin fade on the sides and back.
@@ -325,7 +328,7 @@ function buildHair(root, maskImage, {color = "#211c1a", seed = 7, style = "curls
   side2.crossVectors(rootNormal, side1).normalize();
   if (cut.surface === "curl") {
    // a small coil sitting in the top of the mass, its loop pointing outwards
-   const coil = .0018 + .0012 * rand(), rise0 = h * (.55 + .2 * rand()), len = h * (.3 + .25 * rand()) + .002;
+   const coil = (cut.coilR ?? .0018) + .0012 * rand(), rise0 = h * (.55 + .2 * rand()), len = h * (.3 + .25 * rand()) + .002;
    const turns = 1.6 + rand() * 1.2, phase = rand() * Math.PI * 2;
    for (let s = 0; s <= SEGMENTS; s++) {
     const t = s / SEGMENTS, ang = phase + t * turns * Math.PI * 2;
@@ -339,10 +342,10 @@ function buildHair(root, maskImage, {color = "#211c1a", seed = 7, style = "curls
    side1.x += (rand() - .5) * cut.mess; side1.y += (rand() - .5) * cut.mess; side1.z += (rand() - .5) * cut.mess;
    side1.addScaledVector(rootNormal, -side1.dot(rootNormal)).normalize();
    if (coverage < .85 || rise(rootPoint) < .3 || (cut.flow === "back" && (dir.dot(up) < .35 || dir.dot(front) < -.25))) continue;
-   const len = cut.lock * (.6 + .8 * rand()) * smooth(.3, .6, rise(rootPoint)), lift = h * (.8 + .15 * rand()), arch = h * (.08 + .15 * rand()) + (cut.spike || 0) * rand() * smooth(.6, .9, dir.dot(up));
+   const len = cut.lock * (.6 + .8 * rand()) * smooth(.3, .6, rise(rootPoint)), lift = h * ((cut.lockLift ?? .8) + .15 * rand()), arch = h * (.08 + .15 * rand()) + (cut.spike || 0) * rand() * smooth(.6, .9, dir.dot(up));
    for (let s = 0; s <= SEGMENTS; s++) {
     const t = s / SEGMENTS;
-    path[s].copy(rootPoint).addScaledVector(rootNormal, lift + arch * Math.sin(Math.PI * t * .8)).addScaledVector(side1, len * t);
+    path[s].copy(rootPoint).addScaledVector(rootNormal, lift + arch * Math.sin(Math.PI * t * .8) - (len * t) * (len * t) / .19).addScaledVector(side1, len * t);/* owner: locks follow the round scalp instead of poking out as spikes */
    }
   }
   const first = positionsOut.length / 3, thick = (cut.surface === "curl" ? .0011 + .0006 * rand() : .00055 + .0003 * rand()), shade = .85 + .3 * rand();

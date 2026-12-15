@@ -6,7 +6,7 @@ import {makeReadableSign} from './readable-signs.js?v=20261122-private-homes-v21
 import {createStanwoodHouse} from './stanwood-house.js?v=20261122-interior-v236';
 import * as THREE from 'three';
 import {registerTownAction} from './town-interactions.js?v=20261117-touch-v75';
-export const LAND_LOTS=Array.from({length:10},(_,i)=>({id:i+1,x:i%2?-520:-604,z:[-237.5,-144,-48,48,135.5][Math.floor(i/2)],width:56,depth:Math.floor(i/2)===4?48:62,price:80000+Math.floor(i/2)*7500+(i%2)*5000}));
+export const LAND_LOTS=Array.from({length:8},(_,i)=>({id:i+1,x:i%2?-520:-604,z:[-237.5,-144,-48,48,135.5][Math.floor(i/2)],width:56,depth:Math.floor(i/2)===4?48:62,price:80000+Math.floor(i/2)*7500+(i%2)*5000}));
 const KEY='zerconda-land-v1';
 export function createRealEstate(scene,{asphalt,paving,getPlayer=()=>({x:0,z:0}),onStop=()=>{},onMessage=()=>{},canUse=()=>true,getListings=()=>[],onVisit=()=>{}}={}){
  const root=new THREE.Group();root.name='Westhaven numbered residential district';root.userData.customInterior=true;scene.add(root);let records={};try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))records=saved;}catch{}

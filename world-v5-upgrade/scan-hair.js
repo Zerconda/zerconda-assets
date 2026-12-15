@@ -11,7 +11,7 @@ export const SCAN_HAIR_MESH = "zm_scan_hair";
 export const SCAN_BEARD_MESH = "zm_scan_beard";
 const FILES = {fadeLight: "fade-light", fadeDark: "fade-dark", curls: "curls", slick: "slick", short: "short", afro: "afro", buzz: "buzz", goatee: "goatee", mustache: "goatee"};
 // [min, max] height of the hair over the skin (m)
-const THICK = {short: [.003, .02], afro: [.004, .06], fadeLight: [.0025, .014], fadeDark: [.0025, .012], curls: [.0035, .035], slick: [.003, .016], buzz: [.0018, .005], goatee: [.0025, .016], mustache: [.0025, .01]};
+const THICK = {short: [.003, .02], afro: [.003, .012], fadeLight: [.0025, .014], fadeDark: [.0025, .012], curls: [.0035, .035], slick: [.003, .016], buzz: [.0018, .005], goatee: [.0025, .016], mustache: [.0025, .01]};
 // Styles with real volume (sponge twists) also carry the scan's own hair geometry over the scalp layer.
 const VOLUME = {afro: "scan-hair-afro-v1.glb"};
 const VTHICK = {afro: [.012, .07]};
@@ -68,10 +68,12 @@ function headFrame(root) {
  const active = infl.map((v, i) => [i, v]).filter(([, v]) => v);
  const up = new Vector3(0, 1, 0).applyMatrix3(toBoneN).normalize(), front = new Vector3(0, 0, 1).applyMatrix3(toBoneN).normalize();
  const side = new Vector3().crossVectors(up, front).normalize();
+ // the head bone and every bone under it (face, brows, jaw): all of it is the head
+ const headSet = new Set(); body.skeleton.bones.forEach((b, j) => { for (let o = b; o; o = o.parent) if (o === bone || /head/i.test(o.name || "")) { headSet.add(j); break; } });
  const pts = [], p = new Vector3(), vmap = new Int32Array(pos.count).fill(-1);
  for (let i = 0; i < pos.count; i++) {
   let w = 0;
-  if (si && sw) for (let c = 0; c < 4; c++) { const j = si.getComponent(i, c); if (j === bi || /head/i.test(body.skeleton.bones[j]?.name || "")) w += sw.getComponent(i, c); }
+  if (si && sw) for (let c = 0; c < 4; c++) { const j = si.getComponent(i, c); if (headSet.has(j)) w += sw.getComponent(i, c); }
   if (si && w < .5) continue;
   p.fromBufferAttribute(pos, i);
   for (const [t, v] of active) { const d = targets[t]; p.x += d.getX(i) * v; p.y += d.getY(i) * v; p.z += d.getZ(i) * v; }
@@ -95,6 +97,9 @@ function headFrame(root) {
  let nose = null, nf = -Infinity;
  for (const q of pts) { const h = q.dot(up); if (Math.abs(q.dot(side) - lat0) > .012 || h < earH - .06 || h > earH + .04) continue; const f = q.dot(front); if (f > nf) { nf = f; nose = q; } }
  if (!nose) return null;
+ // forehead: the front of the skull a set height above the nose tip, on the midline
+ const ED0 = ears[1].distanceTo(ears[-1]), fh = nose.dot(up) + .35 * ED0; let foreF = -Infinity;
+ for (const q of pts) { if (Math.abs(q.dot(side) - lat0) > .04 * ED0 || Math.abs(q.dot(up) - fh) > .03 * ED0) continue; foreF = Math.max(foreF, q.dot(front)); }
  // skin reach per direction around the skull centre
  const centre = earMid.clone().addScaledVector(up, .035);
  const NT = 40, NP = 80, reach = new Float32Array(NT * NP).fill(-1), d = new Vector3();
@@ -126,7 +131,7 @@ function headFrame(root) {
   const v00 = at3(t0, p0), v01 = at3(t0, p0 + 1), v10 = at3(t0 + 1, p0), v11 = at3(t0 + 1, p0 + 1);
   if (v00 <= 0 || v01 <= 0 || v10 <= 0 || v11 <= 0) return Math.max(v00, v01, v10, v11);
   return (v00 * (1 - b) + v01 * b) * (1 - a) + (v10 * (1 - b) + v11 * b) * a; };
- return {bone, up, front, side, ears, earMid, nose, centre, reach, bin, reachAt, reachExact, pts, vmap, index: g.index, crown};
+ return {bone, up, front, side, ears, earMid, nose, centre, reach, bin, reachAt, reachExact, pts, vmap, index: g.index, crown, foreF};
 }
 
 
@@ -154,8 +159,10 @@ function mapping(meta, head, beard) {
  const eR = new Vector3(...meta.ears.r), eL = new Vector3(...meta.ears.l), rn = new Vector3(...meta.nose);
  const rMid = eR.clone().add(eL).multiplyScalar(.5);
  const sx = head.ears[1].distanceTo(head.ears[-1]) / eR.distanceTo(eL);
- const sz = (head.nose.dot(head.front) - head.earMid.dot(head.front)) / (rn.z - rMid.z);
+ let sz = (head.nose.dot(head.front) - head.earMid.dot(head.front)) / (rn.z - rMid.z);
  let sy = (sx + sz) / 2;
+ // hair: front-to-back size from the forehead (the hairline sits on it), not the nose
+ if (!beard && meta.foreZ && isFinite(head.foreF) && !globalThis.zScanNoseZ) { const rf = meta.foreZ - rMid.z, hf = head.foreF - head.earMid.dot(head.front); if (rf > 0 && hf > 0) sz = hf / rf; }
  // hair: height from the ears to the top of the skull sets the vertical size, so the hairline lands at the same place on every head
  if (!beard && meta.top && !meta.keepSy && globalThis.zScanNewSy) { const refUp = meta.top - rMid.y - .012 / sx, headUp = head.crown - head.earMid.dot(head.up); if (refUp > 0 && headUp > 0) sy = headUp / refUp; }
  const by = beard ? sy * (globalThis.zBeardSy ?? .9) : sy;
@@ -309,7 +316,8 @@ export async function attachScan(root, key, color = "#211c1a") {
   if (root.userData[tk] !== token || !src || !ref) return true;
   const vg = fit(src, ref, head, VTHICK[key], false);
   { const rp = src.geometry.attributes.position, eR = ref.ears.r, eL = ref.ears.l, ed = Math.hypot(eR[0] - eL[0], eR[1] - eL[1], eR[2] - eL[2]), ymin = (eR[1] + eL[1]) / 2 + .42 * ed, ix = vg.index.array, keep = [];
-   for (let t = 0; t < ix.length; t += 3) if (rp.getY(ix[t]) > ymin && rp.getY(ix[t + 1]) > ymin && rp.getY(ix[t + 2]) > ymin) keep.push(ix[t], ix[t + 1], ix[t + 2]);
+   const C = map.meta.center, ok = k => { const [u, v] = octUV(map.meta, rp.getX(k) - C[0], rp.getY(k) - C[1], rp.getZ(k) - C[2]); return rp.getY(k) > ymin && alphaAt(map, u, v, true) > 150; };   // twists only where the scan's scalp is fully covered: a crisp line-up at the forehead, faded sides
+   for (let t = 0; t < ix.length; t += 3) if (ok(ix[t]) && ok(ix[t + 1]) && ok(ix[t + 2])) keep.push(ix[t], ix[t + 1], ix[t + 2]);
    vg.setIndex(keep); }   // the twists sit on the crown; nothing hangs down at the temples
   const vol = new Mesh(vg, meshMaterial(src, color, ref, key));
   vol.name = name; vol.frustumCulled = false; vol.castShadow = true; vol.renderOrder = 3;

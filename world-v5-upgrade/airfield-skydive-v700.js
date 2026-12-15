@@ -221,8 +221,9 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
    // backpack rides on the avatar's back
    if(S.packPending){const bone=(()=>{let b=null;avatar.traverse(o=>{if(!b&&o.isBone&&/spine2|spine_02|spine1|chest/i.test(o.name))b=o});return b})();if(bone){bone.add(S.packPending);pack=S.packPending;
      const s=1/Math.max(1e-4,bone.getWorldScale(v3).x);pack.scale.setScalar(s);pack.position.set(0,-.12*s,-.2*s);pack.rotation.set(0,Math.PI,0)}S.packPending=null}
+   if(S.name==='walk')return;   // owner: walking out to the plane is under the player's own control (only the backpack is put on)
    avatar.rotation.x=0;avatar.visible=true;
-   if(S.name==='walk'||S.name==='board'){
+   if(S.name==='board'){
     avatar.position.set(S.avatar.x,S.avatar.y,S.avatar.z);avatar.rotation.y=S.avatar.yaw;
     camera.position.set(S.avatar.x-Math.sin(S.avatar.yaw)*5.2,S.avatar.y+2.6,S.avatar.z-Math.cos(S.avatar.yaw)*5.2);camera.lookAt(S.avatar.x,S.avatar.y+1.3,S.avatar.z);
    }else if(['seat','taxi','roll','climb','cruise'].includes(S.name)){

@@ -11,11 +11,11 @@ export const SCAN_HAIR_MESH = "zm_scan_hair";
 export const SCAN_BEARD_MESH = "zm_scan_beard";
 const FILES = {
  fadeLight: "scan-hair-fade-light-v1.glb", fadeDark: "scan-hair-fade-dark-v1.glb", curls: "scan-hair-curls-v1.glb",
- slick: "scan-hair-slick-v1.glb", buzz: "scan-hair-buzz-v1.glb", goatee: "scan-beard-goatee-v1.glb",
+ slick: "scan-hair-slick-v1.glb", short: "scan-hair-short-v1.glb", afro: "scan-hair-afro-v1.glb", buzz: "scan-hair-buzz-v1.glb", goatee: "scan-beard-goatee-v1.glb",
 };
 // [min, max] distance of the piece over the skin (m): it never sinks in, never floats
-const THICK = {fadeLight: [.003, .032], fadeDark: [.003, .024], curls: [.0035, .05], slick: [.003, .024], buzz: [.0022, .008], goatee: [.0018, .028]};
-export const SCAN_HAIR_STYLES = new Set(["fadeLight", "fadeDark", "curls", "slick", "buzz"]);
+const THICK = {short: [.003, .028], afro: [.004, .07], fadeLight: [.003, .032], fadeDark: [.003, .024], curls: [.0035, .05], slick: [.003, .024], buzz: [.0022, .008], goatee: [.0042, .028]};
+export const SCAN_HAIR_STYLES = new Set(["fadeLight", "fadeDark", "curls", "slick", "buzz", "short", "afro"]);
 
 const cache = new Map();
 function load(key) {
@@ -115,11 +115,12 @@ function fit(src, ref, head, thick, beard = false) {
  globalThis.zScanDbg = {sx, sy, sz, ED: head.ears[1].distanceTo(head.ears[-1]), earH: head.earMid.dot(head.up), noseH: head.nose.dot(head.up), noseF: head.nose.dot(head.front) - head.earMid.dot(head.front), refNoseDy: rn.y - rMid.y, refED: eR.distanceTo(eL)};
  const v = new Vector3(), q = new Vector3(), d = new Vector3();
  for (let i = 0; i < pos.count; i++) {
-  if (beard) { v.fromBufferAttribute(pos, i).sub(rn); v.y *= globalThis.zBeardSy ?? .82; q.copy(head.nose).addScaledVector(head.up, globalThis.zBeardLift ?? .004); }   // the beard hangs from the nose and mouth, not the ears
+  let chinPart = false;
+  if (beard) { v.fromBufferAttribute(pos, i).sub(rn); chinPart = v.y < -.3; v.y *= globalThis.zBeardSy ?? .82; q.copy(head.nose).addScaledVector(head.up, globalThis.zBeardLift ?? .016); }   // the beard hangs from the nose and mouth, not the ears
   else { v.fromBufferAttribute(pos, i).sub(rMid); q.copy(head.earMid); }
   q.addScaledVector(head.side, v.x * sx).addScaledVector(head.up, v.y * sy).addScaledVector(head.front, v.z * sz);
   d.subVectors(q, head.centre);
-  const r = d.length(), r0 = beard ? head.reachExact(d) : head.reachAt(d);
+  const r = d.length(), r0 = beard ? (chinPart ? Math.max(head.reachExact(d), head.reachAt(d)) : head.reachExact(d)) : head.reachAt(d);   // the chin's tip must never poke through
   if (r0 > 0) { const t0 = globalThis.zScanMinT ?? thick[0]; const rr = Math.min(r0 + Math.max(thick[1], t0 + .004), Math.max(r0 + t0, r)); q.copy(head.centre).addScaledVector(d, rr / r); }
   pos.setXYZ(i, q.x, q.y, q.z);
  }
@@ -136,12 +137,12 @@ function material(src, color, ref, key) {
  // recolour: keep the scan's light and shade, in the chosen hair colour
  const h = ref.hair || [20, 20, 20], lin = c => Math.pow(c / 255, 2.2);
  const lm = Math.max(.002, .2126 * lin(h[0]) + .7152 * lin(h[1]) + .0722 * lin(h[2]));
- const u = {zHairColor: {value: new Color(color)}, zHairLm: {value: lm}, zHairA: {value: key === "buzz" ? .72 : 1}};
+ const u = {zHairColor: {value: new Color(color)}, zHairLm: {value: lm}, zHairA: {value: key === "buzz" ? .72 : 1}, zHairLo: {value: {curls: .1, short: .05, afro: .1}[key] ?? 0}, zHairHi: {value: {curls: .38, short: .6, afro: .4}[key] ?? 1}};   // fades keep their full gradient
  m.userData.zHair = u;
  m.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, u);
-  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 zHairColor; uniform float zHairLm; uniform float zHairA;")
-   .replace("#include <map_fragment>", "#include <map_fragment>\n { float L = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)); diffuseColor.rgb = zHairColor * clamp(L / zHairLm, .3, 2.4); diffuseColor.a *= zHairA; }" + (globalThis.zScanOpaque ? "\n diffuseColor.a = 1.0;" : "") + "");
+  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 zHairColor; uniform float zHairLm; uniform float zHairA; uniform float zHairLo; uniform float zHairHi;")
+   .replace("#include <color_fragment>", "#include <color_fragment>\n { float L = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)); diffuseColor.rgb = zHairColor * clamp(L / zHairLm, .3, 2.4); diffuseColor.a = smoothstep(zHairLo, zHairHi, diffuseColor.a) * zHairA; }   // solid hair, soft edges" + (globalThis.zScanOpaque ? "\n diffuseColor.a = 1.0;" : "") + "");
  };
  m.customProgramCacheKey = () => "zScanHair";
  return m;

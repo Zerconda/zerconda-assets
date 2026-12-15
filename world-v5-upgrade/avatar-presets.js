@@ -3,11 +3,11 @@
 // settings, skin texture, eyes, hair and facial hair, so every clothing item
 // fits every preset.
 import {CanvasTexture, Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
-import {attachScan, removeScanHair, removeScanBeard, recolorScan, SCAN_HAIR_STYLES} from "./scan-hair.js?v=20261215-scan1";
+import {attachScan, removeScanHair, removeScanBeard, recolorScan, SCAN_HAIR_STYLES} from "./scan-hair.js?v=20261215-scan4";
 import {buildSharedCurls, removeSharedCurls, CURLS_MESH, HAIR_CUT_STYLES} from "./avatar-curls.js?v=20261215-cuts26";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v144";
-export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v144";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v145";
+export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v145";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -223,7 +223,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v144", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v145", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
@@ -599,7 +599,7 @@ function updateCurls(root) {
   addEventListener("zerconda-avatar-texture", retry);
   return;
  }
- const cutStyle = state.style === "fade" ? ((root.userData.zmSkinLum ?? .6) >= .5 ? "fadeLight" : "fadeDark") : state.style;
+ const cutStyle = state.style === "fade" ? ((root.userData.zmSkinLum ?? .6) >= .22 ? "fadeLight" : "fadeDark") : state.style;   // linear luminance: Fair .53, Light .38, Medium .27 | Tan .17, Brown .08, Deep .03
  const key = `${root.userData.sharedAvatar}|${state.color}|${cutStyle}`;
  let present = false;
  root.traverse(mesh => { if (mesh.name === CURLS_MESH || (mesh.name === "zm_scan_hair" && mesh.userData.scanKey === cutStyle)) present = true; });

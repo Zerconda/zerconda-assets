@@ -13,7 +13,7 @@ export const airfieldParkingRows=[
  {x:-69.42,z:-324.55,width:18.9,length:5.55,stallCount:7,stopSide:-1,turned:true,bare:true},
 ];
 
-export function addAirfieldParking(THREE,parent,{asphalt,paving,merge}){
+export function addAirfieldParking(THREE,parent,{asphalt,paving,merge,placePost=null}){
  const root=new THREE.Group();
  root.name='North Airfield visitor parking';
  parent.add(root);
@@ -76,9 +76,12 @@ export function addAirfieldParking(THREE,parent,{asphalt,paving,merge}){
   if(material===concrete)mesh.name="Individual concrete parking wheel stops";if(material===chalk){mesh.name="Painted parking stall lines";mesh.renderOrder=3;}
   mesh.receiveShadow=true;root.add(mesh);
  }
+ // owner: evenly spaced posts along the plaza edge so cars can't drive onto the terminal paving
+ const posts=[];for(let i=0;i<=12;i++){const z=-353.3+i*(18.2/12);posts.push({x:-60.05,z});placePost?.(-60.05,z);}
+ root.userData.edgePosts=posts;
  root.userData.parkingBays=bays;
  root.userData.wheelStops=stops;
  return {root,blocks(x,z){
-  return stops.some(stop=>Math.abs(x-stop.x)<(stop.turned?.23:1.01)&&Math.abs(z-stop.z)<(stop.turned?1.01:.23));
+  return stops.some(stop=>Math.abs(x-stop.x)<(stop.turned?.23:1.01)&&Math.abs(z-stop.z)<(stop.turned?1.01:.23))||posts.some(q=>Math.hypot(x-q.x,z-q.z)<.34);
  }};
 }

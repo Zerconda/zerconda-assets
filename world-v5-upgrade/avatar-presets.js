@@ -4,11 +4,11 @@
 // fits every preset.
 import {CanvasTexture, Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
 import {attachScan, removeScanHair, removeScanBeard, recolorScan, SCAN_HAIR_STYLES} from "./scan-hair.js?v=20261215-shell8";
-import {attachScanHead, removeScanHead, recolorScanHead, rehideScanHeadParts} from "./scan-head.js?v=20261215-head23";
+import {attachScanHead, removeScanHead, recolorScanHead, rehideScanHeadParts} from "./scan-head.js?v=20261215-head24";
 import {buildSharedCurls, removeSharedCurls, CURLS_MESH, HAIR_CUT_STYLES} from "./avatar-curls.js?v=20261215-cuts26";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v150";
-export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v150";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v151";
+export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v151";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -224,7 +224,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v150", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v151", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
@@ -341,7 +341,7 @@ function sneakerShader(material, gain = 1.44, keepSole = true) {
 
 // Clones share materials with every other avatar from the same file.
 function ownMaterials(mesh) {
- if (mesh.userData.sharedAvatarMaterials) return;
+ if (mesh.userData.sharedAvatarMaterials || mesh.name === "zm_scan_head") return;   // the scanned head builds its own material
  mesh.material = Array.isArray(mesh.material) ? mesh.material.map(m => m.clone()) : mesh.material.clone();
  mesh.userData.sharedAvatarMaterials = true;
 }

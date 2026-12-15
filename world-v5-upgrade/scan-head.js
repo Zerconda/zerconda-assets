@@ -89,7 +89,8 @@ function headParts(root, body, on) {
 
 // the colour this character's skin actually is: its skin texture's average times its tint
 const avgCache = new WeakMap();
-function bodySkinColor(root) {
+function bodySkinColor(root) { try { return bodySkinColor0(root); } catch (e) { return null; } }
+function bodySkinColor0(root) {
  let body = null; root.traverse(m => { if (!body && m.isSkinnedMesh && m.name === "Body") body = m; });
  const mat = body && (Array.isArray(body.material) ? body.material : [body.material]).find(x => x?.name === "Skin");
  const img = mat?.map?.image; if (!img?.width) return null;
@@ -100,6 +101,7 @@ function bodySkinColor(root) {
   avg = new Color().setRGB(sum[0] / mid.length / 255, sum[1] / mid.length / 255, sum[2] / mid.length / 255, "srgb"); avgCache.set(img, avg); }
  return avg.clone().multiply(mat.color);
 }
+const headUniforms = new WeakMap();   // kept off userData: materials get copied, and a copy must never carry half-built uniforms
 const lin = c => new Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, "srgb");
 function material(src, meta, skin, hairColor, bodySkin) {
  const m = src.material.clone();
@@ -107,7 +109,7 @@ function material(src, meta, skin, hairColor, bodySkin) {
  const S = lin(meta.skinMed || meta.skin), H = lin(meta.hairMed || meta.hair);   // the scan's own cheek and crown colours
  const u = {zSkinFrom: {value: S}, zSkinTo: {value: new Color(skin)}, zHairFrom: {value: H}, zHairTo: {value: new Color(hairColor)},
   zHairLum: {value: Math.max(.003, .2126 * H.r + .7152 * H.g + .0722 * H.b)}, zRecolorHair: {value: hairColor ? 1 : 0}};
- m.userData.zScanHead = u;
+ headUniforms.set(m, u); m.userData.zScanHeadMat = true;
  m.alphaHash = true; m.transparent = false;
  m.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, u);
@@ -193,7 +195,7 @@ export async function attachScanHead(root, key, {skin = "#c8a080", hairColor = n
  out.name = SCAN_HEAD_MESH; out.frustumCulled = false; out.castShadow = true;
  const bodySkin = (Array.isArray(body.material) ? body.material : [body.material]).find(x => x?.name === "Skin");
  out.material = material(src, meta, skin, hairColor, bodySkin);
- { const bc = bodySkinColor(root); if (bc) out.material.userData.zScanHead.zSkinTo.value.copy(bc); }   // match the skin this body really has
+ { const bc = bodySkinColor(root); if (bc) headUniforms.get(out.material).zSkinTo.value.copy(bc); }   // match the skin this body really has
  out.matrixAutoUpdate = false;
  out.matrix.copy(new Matrix4().makeTranslation(O.x, O.y, O.z).multiply(M).multiply(T).multiply(local));
  out.userData.scanHeadKey = key;
@@ -210,7 +212,7 @@ export async function attachScanHead(root, key, {skin = "#c8a080", hairColor = n
 }
 export function recolorScanHead(root, {skin, hairColor} = {}) {
  const bc = bodySkinColor(root);
- root.traverse(o => { const u = o.name === SCAN_HEAD_MESH && o.material?.userData.zScanHead; if (!u) return; if (bc) u.zSkinTo.value.copy(bc); else if (skin) u.zSkinTo.value.set(skin); if (hairColor) { u.zHairTo.value.set(hairColor); u.zRecolorHair.value = 1; } });
+ root.traverse(o => { const u = o.name === SCAN_HEAD_MESH && headUniforms.get(o.material); if (!u) return; if (bc) u.zSkinTo.value.copy(bc); else if (skin) u.zSkinTo.value.set(skin); if (hairColor) { u.zHairTo.value.set(hairColor); u.zRecolorHair.value = 1; } });
 }
 export function removeScanHead(root, keepHidden = false) {
  const gone = []; root.traverse(o => { if (o.name === SCAN_HEAD_MESH) gone.push(o); });

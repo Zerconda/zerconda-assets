@@ -54,7 +54,7 @@ export function preloadScanHair(key) { if (FILES[key]) load(key).catch(() => {})
 
 // The character's head in its head bone's space: morphed rest positions, the head's axes,
 // its ears and nose tip, and how far the skin reaches in every direction from the skull centre.
-function headFrame(root) {
+export function headFrame(root) {
  let body = null;
  root.traverse(m => { if (!body && m.isSkinnedMesh && m.name === "Body") body = m; });
  if (!body) return null;
@@ -70,14 +70,15 @@ function headFrame(root) {
  const side = new Vector3().crossVectors(up, front).normalize();
  // the head bone and every bone under it (face, brows, jaw): all of it is the head
  const headSet = new Set(); body.skeleton.bones.forEach((b, j) => { for (let o = b; o; o = o.parent) if (o === bone || /head/i.test(o.name || "")) { headSet.add(j); break; } });
- const pts = [], p = new Vector3(), vmap = new Int32Array(pos.count).fill(-1);
+ const neckPts = [], pts = [], p = new Vector3(), vmap = new Int32Array(pos.count).fill(-1);
  for (let i = 0; i < pos.count; i++) {
   let w = 0;
   if (si && sw) for (let c = 0; c < 4; c++) { const j = si.getComponent(i, c); if (headSet.has(j)) w += sw.getComponent(i, c); }
-  if (si && w < .5) continue;
+  if (si && w < .08) continue;
   p.fromBufferAttribute(pos, i);
   for (const [t, v] of active) { const d = targets[t]; p.x += d.getX(i) * v; p.y += d.getY(i) * v; p.z += d.getZ(i) * v; }
   p.applyMatrix4(toBone);
+  if (si && w < .5) { neckPts.push(p.clone()); continue; }   // where head meets neck
   vmap[i] = pts.length; pts.push(p.clone());
  }
  if (pts.length < 100) return null;
@@ -97,6 +98,8 @@ function headFrame(root) {
  let nose = null, nf = -Infinity;
  for (const q of pts) { const h = q.dot(up); if (Math.abs(q.dot(side) - lat0) > .012 || h < earH - .06 || h > earH + .04) continue; const f = q.dot(front); if (f > nf) { nf = f; nose = q; } }
  if (!nose) return null;
+ // chin: lowest point of the face on the midline
+ let chinH = Infinity; const nfF = nose.dot(front); for (const q of pts) { if (Math.abs(q.dot(side) - lat0) > .012 || q.dot(front) < nfF - .045) continue; chinH = Math.min(chinH, q.dot(up)); }
  // forehead: the front of the skull a set height above the nose tip, on the midline
  const ED0 = ears[1].distanceTo(ears[-1]), fh = nose.dot(up) + .35 * ED0; let foreF = -Infinity;
  for (const q of pts) { if (Math.abs(q.dot(side) - lat0) > .04 * ED0 || Math.abs(q.dot(up) - fh) > .03 * ED0) continue; foreF = Math.max(foreF, q.dot(front)); }
@@ -131,7 +134,7 @@ function headFrame(root) {
   const v00 = at3(t0, p0), v01 = at3(t0, p0 + 1), v10 = at3(t0 + 1, p0), v11 = at3(t0 + 1, p0 + 1);
   if (v00 <= 0 || v01 <= 0 || v10 <= 0 || v11 <= 0) return Math.max(v00, v01, v10, v11);
   return (v00 * (1 - b) + v01 * b) * (1 - a) + (v10 * (1 - b) + v11 * b) * a; };
- return {bone, up, front, side, ears, earMid, nose, centre, reach, bin, reachAt, reachExact, pts, vmap, index: g.index, crown, foreF};
+ return {bone, up, front, side, ears, earMid, nose, centre, reach, bin, reachAt, reachExact, pts, vmap, index: g.index, crown, foreF, chinH, neckPts};
 }
 
 
@@ -165,7 +168,8 @@ function mapping(meta, head, beard) {
  if (!beard && meta.foreZ && isFinite(head.foreF) && !globalThis.zScanNoseZ) { const rf = meta.foreZ - rMid.z, hf = head.foreF - head.earMid.dot(head.front); if (rf > 0 && hf > 0) sz = hf / rf; }
  // hair: height from the ears to the top of the skull sets the vertical size, so the hairline lands at the same place on every head
  if (!beard && meta.top && !meta.keepSy && globalThis.zScanNewSy) { const refUp = meta.top - rMid.y - .012 / sx, headUp = head.crown - head.earMid.dot(head.up); if (refUp > 0 && headUp > 0) sy = headUp / refUp; }
- const by = beard ? sy * (globalThis.zBeardSy ?? .9) : sy;
+ let by = beard ? sy * (globalThis.zBeardSy ?? .9) : sy;
+ if (beard && meta.chin && isFinite(head.chinH) && !globalThis.zBeardOld) { const rh = rn.y - meta.chin[1], hh = head.nose.dot(head.up) - head.chinH; if (rh > 0 && hh > .02) by = hh / rh; }
  const A = beard ? rn : rMid;
  // hair height is set from the nose tip (found the same way on every head; the ear point is not)
  const O = beard ? head.nose.clone().addScaledVector(head.up, globalThis.zBeardLift ?? .006) : head.earMid.clone().addScaledVector(head.up, globalThis.zScanEarY ? 0 : head.nose.dot(head.up) + (rMid.y - rn.y) * sy - head.earMid.dot(head.up));
@@ -190,7 +194,7 @@ function buildShell(map, head, thick, key) {
   const [u, v] = octUV(map.meta, d.x, d.y, d.z);
   const radial = tp.subVectors(p, cA); const rv = radial.length(); radial.divideScalar(rv || 1);
   // the skin's own surface must face outward from the skull centre (drops eyes, mouth inside, nostrils)
-  keep[i] = alphaAt(map, u, v) > 4 && !earBox(p) ? 1 : 0;
+  keep[i] = !beard || alphaAt(map, u, v) > 4 ? 1 : 0;
   let rr = rv + lo;
   const hr = radAt(map, u, v);
   if (hr > 0) { tq.copy(C).addScaledVector(d.normalize(), hr * ED); M.toHead(tq, tq); const rt = tq.distanceTo(cA); const full = Math.min(rv + thick[1], Math.max(rv + lo, rt));
@@ -211,36 +215,41 @@ function buildShell(map, head, thick, key) {
   tri.push(a, b, c);
  }
  // compact
- const re = new Int32Array(n).fill(-1), P = [], Q = []; let k = 0; const I = [];
- for (const v of tri) { if (re[v] < 0) { re[v] = k++; P.push(out[v * 3], out[v * 3 + 1], out[v * 3 + 2]); Q.push(refq[v * 3], refq[v * 3 + 1], refq[v * 3 + 2]); } I.push(re[v]); }
+ const re = new Int32Array(n).fill(-1), P = [], Q = [], H = []; let k = 0; const I = [];
+ for (const v of tri) { if (re[v] < 0) { re[v] = k++; P.push(out[v * 3], out[v * 3 + 1], out[v * 3 + 2]); Q.push(refq[v * 3], refq[v * 3 + 1], refq[v * 3 + 2]); const hp = head.pts[v]; H.push(hp.x, hp.y, hp.z); } I.push(re[v]); }
  const g = new BufferGeometry();
  g.setAttribute("position", new Float32BufferAttribute(P, 3));
  g.setAttribute("zq", new Float32BufferAttribute(Q, 3));
+ g.setAttribute("zp", new Float32BufferAttribute(H, 3));
+ g.userData.zEars = {r: head.ears[1].clone(), l: head.ears[-1].clone(), side: head.side.clone(), up: head.up.clone(), front: head.front.clone(), beard};
  g.setIndex(I);
  g.computeVertexNormals(); g.computeBoundingSphere();
  globalThis.zScanDbg = {key, earH: head.earMid.dot(head.up), crown: head.crown, noseH: head.nose.dot(head.up), noseF: head.nose.dot(head.front) - head.earMid.dot(head.front), ED: head.ears[1].distanceTo(head.ears[-1]), earF: head.earMid.dot(head.front), sx: M.sx, sy: M.sy, sz: M.sz, tris: I.length / 3, verts: k, maxH, maxT};
  return g;
 }
 
-function material(map, color, key) {
+function material(map, color, key, ears) {
  const meta = map.meta, h = meta.hair || [20, 20, 20], lin = c => Math.pow(c / 255, 2.2);
  const lm = Math.max(.002, map.lum || (.2126 * lin(h[0]) + .7152 * lin(h[1]) + .0722 * lin(h[2])));
  const m = new MeshStandardMaterial({color: 0xffffff, roughness: .82, metalness: 0, transparent: true, alphaTest: .03, side: FrontSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
  const u = {zMap: {value: map.tex}, zHairColor: {value: new Color(color)}, zHairLm: {value: lm}, zHairA: {value: key === "buzz" ? .8 : 1},
   zHairLo: {value: {curls: .08, short: .02, slick: .02, afro: .08}[key] ?? 0}, zHairHi: {value: {curls: .4, short: .38, slick: .38, afro: .45}[key] ?? 1},
   zOct: {value: meta.mode === "beard" ? 1 : 0}, zZoom: {value: meta.zoom || 1},
+  zEarR: {value: ears.r}, zEarL: {value: ears.l}, zSide: {value: ears.side}, zUp: {value: ears.up}, zFront: {value: ears.front}, zEarOn: {value: ears.beard ? 0 : 1},
   zYMin: {value: key === "mustache" ? (meta.nose[1] + meta.chin[1]) / 2 - meta.center[1] + .02 * meta.ed : -1e3}};
  m.userData.zHair = u;
  m.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, u);
-  sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 zq; varying vec3 vZq;").replace("#include <begin_vertex>", "#include <begin_vertex>\n vZq = zq;");
+  sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 zq; attribute vec3 zp; varying vec3 vZq; varying vec3 vZp;").replace("#include <begin_vertex>", "#include <begin_vertex>\n vZq = zq; vZp = zp;");
   sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
-uniform sampler2D zMap; uniform vec3 zHairColor; uniform float zHairLm, zHairA, zHairLo, zHairHi, zOct, zZoom, zYMin; varying vec3 vZq;
+uniform sampler2D zMap; uniform vec3 zHairColor; uniform float zHairLm, zHairA, zHairLo, zHairHi, zOct, zZoom, zYMin, zEarOn; uniform vec3 zEarR, zEarL, zSide, zUp, zFront; varying vec3 vZq; varying vec3 vZp;
+float zEar(vec3 e, float sd){ vec3 d = vZp - e; float lat = dot(d, zSide) * sd, dh = dot(d, zUp), df = dot(d, zFront);
+ return smoothstep(-.016, -.009, lat) * smoothstep(-.068, -.056, dh) * (1. - smoothstep(.006, .016, dh)) * smoothstep(-.04, -.03, df) * (1. - smoothstep(.02, .03, df)); }
 vec2 zOctUV(vec3 d){ vec3 e = zOct > .5 ? d : vec3(d.x, d.z, d.y); vec2 p = e.xy / (abs(e.x) + abs(e.y) + abs(e.z));
  if (e.z < 0.) p = (1. - abs(p.yx)) * vec2(p.x >= 0. ? 1. : -1., p.y >= 0. ? 1. : -1.); return p * .5 * zZoom + .5; }`)
    .replace("#include <map_fragment>", `{ vec2 zuv = zOctUV(normalize(vZq)); vec4 t = (zuv.x < 0. || zuv.y < 0. || zuv.x > 1. || zuv.y > 1.) ? vec4(0.) : texture2D(zMap, zuv);
   float L = dot(t.rgb, vec3(.2126, .7152, .0722)); diffuseColor.rgb = zHairColor * clamp(pow(L / zHairLm, .8), .25, 2.2);
-  diffuseColor.a = smoothstep(zHairLo, zHairHi, t.a) * zHairA * step(zYMin, vZq.y); }`);
+  diffuseColor.a = smoothstep(zHairLo, zHairHi, t.a) * zHairA * step(zYMin, vZq.y) * (1. - zEarOn * max(zEar(zEarR, 1.), zEar(zEarL, -1.))); }`);
  };
  m.customProgramCacheKey = () => "zScanShell";
  return m;
@@ -307,7 +316,8 @@ export async function attachScan(root, key, color = "#211c1a") {
  const head = headFrame(root);
  if (!head || !head.index) return false;
  remove(root, name);
- const out = new Mesh(buildShell(map, head, THICK[key], key), material(map, color, key));
+ const sg = buildShell(map, head, THICK[key], key);
+ const out = new Mesh(sg, material(map, color, key, sg.userData.zEars));
  out.name = name; out.frustumCulled = false; out.castShadow = false; out.renderOrder = 2;
  out.userData.scanOwner = root.uuid; out.userData.scanKey = key;
  head.bone.add(out);

@@ -57,7 +57,8 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
  function soundUpdate(S,dt){
   if(!eStart){eStart=mk('skydive-engine-start-v2.mp3',.5);eLoop=mk('skydive-engine-loop-v2.mp3',0,true);ann=mk('skydive-takeoff-announce-v1.mp3',.9)}
   const n=S.name;
-  if(n==='seat'&&!S.engStarted){S.engStarted=1;play(eStart)}
+  if(n==='seat'&&!S.talked){S.talked=1;if(!S.voice)S.voice=mk('skydive-instructor-v1.mp3',1);play(S.voice)}
+  if(n==='seat'&&!S.engStarted&&S.t>2){S.engStarted=1;eStart.volume=.32;play(eStart)}
   const want=n==='seat'?(S.t>8?.4:0):n==='taxi'?.42:n==='roll'?.75:n==='climb'?.68:n==='cruise'?.5:0;
   const spun=S.engStarted&&(eStart.paused||eStart.ended||eStart.currentTime>15);/* the steady run picks up as the start-up spool finishes */if(want>0&&eLoop.paused&&spun)play(eLoop);try{eLoop.preservesPitch=false;const pr=n==='roll'?1.12:n==='climb'?1.08:1;eLoop.playbackRate+=(pr-eLoop.playbackRate)*Math.min(1,dt*.6)}catch{}
   eLoop.volume=Math.max(0,Math.min(1,eLoop.volume+(want-eLoop.volume)*Math.min(1,dt*1.2)));
@@ -65,7 +66,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
   if(n==='roll'&&!S.announced){S.announced=1;play(ann)}
   if(!wind)wind=mk('skydive-wind-v1.mp3',0,true);const ww=n==='fall'?.85:n==='canopy'?(S.pos?.y>2?.55:.15):0;if(ww>0&&wind.paused)play(wind);wind.volume=Math.max(0,Math.min(1,wind.volume+(ww-wind.volume)*Math.min(1,dt*2)));if(ww===0&&wind.volume<.02&&!wind.paused)wind.pause();
  }
- const v3=new THREE.Vector3(),tmpQ=new THREE.Quaternion();
+ const v3=new THREE.Vector3(),tmpQ=new THREE.Quaternion(),SEATQ=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),globalThis.zSeatYaw??0);   // seated facing the nose
  function makeCraft(){
   if(!plane?.group)return null;
   const g=plane.group.clone(true);g.name='Skydive plane';g.visible=true;scene.add(g);
@@ -73,7 +74,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
   const seat=plane.pilotSeats?.[0];
   load('pilot','skydive-pilot-v1.glb',1.86).then(h=>{pilot=h.clone(true);pilot.name='Skydive pilot';
    // seated in the left cockpit seat: hips at seat height, legs hidden below the cockpit floor
-   pilot.position.set(seat?seat.x-plane.x:-.55,(plane.stairs?.floor??1.6)+.5-.93,seat?seat.z-plane.z+.05:7.7);pilot.rotation.y=0;g.add(pilot)}).catch(e=>console.warn('pilot',e));
+   /* owner: the instructor sits next to you in the cabin (across the aisle, same row) and talks you through the jump */pilot.name='Skydive instructor';pilot.position.set(-.3,(plane.stairs?.floor??1.6),(plane.stairs?.z??6.5)-2.05);pilot.rotation.y=Math.atan2(1.28,-.85);   /* standing in the aisle beside your seat, turned to you */(g.getObjectByName('Executive jet cabin (inside view)')||g).add(pilot)}).catch(e=>console.warn('pilot',e));
   return g;
  }
  const local=(lx,ly,lz)=>craft.localToWorld(v3.set(lx,ly,lz)).clone();
@@ -148,6 +149,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
   get stageName(){return stage?.name??null},
   parts(){const f=g=>{if(!g)return null;const o=[];g.traverse(m=>{if(m!==g&&(m.isMesh||m.isGroup)&&m.parent===g)o.push([m.name||m.type,m.visible,m.isMesh?1:0])});let vis=0,tot=0;g.traverse(m=>{if(m.isMesh){tot++;let v=!0,q=m;while(q&&q!==g){if(!q.visible)v=!1;q=q.parent}v&&vis++}});return{top:o.slice(0,40),vis,tot}};return{craft:f(craft),orig:f(plane?.group)}},debug(){let w=null;if(chute){const b=new THREE.Box3().setFromObject(chute);w=[b.min.toArray().map(v=>+v.toFixed(1)),b.max.toArray().map(v=>+v.toFixed(1)),chute.visible,!!chute.parent]}return{st:stage?[stage.name,+stage.t.toFixed(1),+(stage.taxied||0).toFixed(1),+(stage.taxiLen||0).toFixed(1)]:null,chute:w,pack:!!pack&&!!pack.parent,pilot:!!pilot,pos:stage?.pos?.toArray?.().map(v=>+v.toFixed(1))}},
   start:begin,
+  debugBoard(){if(stage?.name!=='walk')return false;stage.taxied=stage.taxiLen;const q=stage.taxi.getPointAt(1),tg=stage.taxi.getTangentAt(1);stage.plane={x:q.x,z:q.z,y:0,yaw:Math.atan2(tg.x,tg.z),pitch:0,roll:0};placeCraft(stage.plane);const p=getPlayer();p.x=BOARD.x;p.z=BOARD.z;return true},
   skip(name){if(!stage)return;if(name==='cruise'){stage.name='cruise';stage.t=0;stage.ready=true;stage.heading=Math.PI/2;stage.climbSpeed=62;stage.plane={x:100,z:-452,y:CRUISE,yaw:Math.PI/2,pitch:0,roll:0};placeCraft(stage.plane)}},
   update(dt){
    if(!stage)return;
@@ -191,9 +193,9 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
    }else if(S.name==='seat'){
     globalThis.zSkyAnim={speed:0,seated:true};
     if(!S.stairsAway){S.stairsAway=true;craft.traverse(o=>{if(o.name==='Open passenger doorway and grounded airstairs')o.visible=false})}
-    if(S.t>3){S.name='taxi';S.t=0;S.taxi=curve([[S.plane.x,S.plane.z],[S.plane.x-25,S.plane.z-2],[-95,-385],[-112,-405],[-160,-405],[RUNWAY_START+8,-405],[RUNWAY_START-6,-420],[RUNWAY_START-2,RUNWAY_Z-6],[RUNWAY_START+12,RUNWAY_Z]]);S.taxiLen=S.taxi.getLength();S.taxied=0;onMessage('Taxiing to runway 09')}
+    if(S.t>22){S.name='taxi';S.t=0;S.taxi=curve([[S.plane.x,S.plane.z],[S.plane.x-25,S.plane.z-2],[-95,-385],[-112,-405],[-160,-405],[RUNWAY_START+8,-405],[RUNWAY_START-6,-420],[RUNWAY_START-2,RUNWAY_Z-6],[RUNWAY_START+12,RUNWAY_Z]]);S.taxiLen=S.taxi.getLength();S.taxied=0;onMessage('Taxiing to runway 09')}
    }else if(S.name==='taxi'||S.name==='roll'||S.name==='climb'||S.name==='cruise'){
-    globalThis.zSkyAnim={speed:0,seated:true};const s=local(.98,FLOOR()+.0,K()-1.0);p.x=s.x;p.z=s.z;
+    globalThis.zSkyAnim={speed:0,seated:true};const s=local(.98,FLOOR()-.35,K()-3.0);p.x=s.x;p.z=s.z;
    }else if(S.name==='fall'){
     globalThis.zSkyAnim={speed:0};
     S.vel.y=Math.max(-52,S.vel.y-9.8*dt);S.vel.x*=1-dt*.35;S.vel.z*=1-dt*.35;
@@ -230,9 +232,10 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
     avatar.position.set(S.avatar.x,S.avatar.y,S.avatar.z);avatar.rotation.y=S.avatar.yaw;
     camera.position.set(S.avatar.x-Math.sin(S.avatar.yaw)*5.2,S.avatar.y+2.6,S.avatar.z-Math.cos(S.avatar.yaw)*5.2);camera.lookAt(S.avatar.x,S.avatar.y+1.3,S.avatar.z);
    }else if(['seat','taxi','roll','climb','cruise'].includes(S.name)){
-    const s=local(.98,FLOOR(),K()-1.0);avatar.position.copy(s);avatar.quaternion.copy(craft.getWorldQuaternion(tmpQ));
+    const s=local(.98,FLOOR()-.35,K()-3.0);avatar.position.copy(s);SEATQ.setFromAxisAngle(v3.set(0,1,0),globalThis.zSeatYaw??0);avatar.quaternion.copy(craft.getWorldQuaternion(tmpQ)).multiply(SEATQ);
     // chase camera off the right wing
-    const back=S.name==='seat'?local(9,4.5,K()+6):local(14,5.5,-20);camera.position.copy(back);camera.lookAt(local(0,2.4,2));
+    const inside=S.name==='seat';{const ci=craft.getObjectByName('Executive jet cabin (inside view)'),ex=craft.getObjectByName('Challenger 350');if(ci)ci.visible=inside;if(ex)ex.visible=!inside}
+    if(inside){camera.position.copy(local(.25,FLOOR()+1.72,K()-.45));camera.lookAt(local(.25,FLOOR()+1.05,K()-2.5))}else{const back=local(14,5.5,-20);camera.position.copy(back);camera.lookAt(local(0,2.4,2))}
    }else if(S.name==='fall'||S.name==='canopy'){
     avatar.position.set(S.pos.x,S.pos.y,S.pos.z);
     const yaw=Math.atan2(S.vel?.x??0,S.vel?.z??1);avatar.rotation.set(S.name==='fall'?-1.25:0,S.name==='fall'?yaw:(S.yaw||0),S.name==='canopy'?-((S.bank||0)+(S.sway||0))*.6:0,'YXZ');

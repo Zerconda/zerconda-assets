@@ -17,7 +17,7 @@ export function addAirfieldParking(THREE,parent,{asphalt,paving,merge}){
  const root=new THREE.Group();
  root.name='North Airfield visitor parking';
  parent.add(root);
- const chalk=new THREE.MeshStandardMaterial({color:'#eee9d9',roughness:.83,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-12});// owner: stall lines must always show
+ const chalk=new THREE.MeshStandardMaterial({color:'#eee9d9',roughness:.83,polygonOffset:true,polygonOffsetFactor:-10,polygonOffsetUnits:-60});chalk.userData.stallLines=true;// owner: stall lines must always show
  const blue=new THREE.MeshStandardMaterial({color:'#32639b',roughness:.82});
  const concrete=new THREE.MeshStandardMaterial({color:'#77746b',roughness:.94});
  const amber=new THREE.MeshStandardMaterial({color:'#c79647',roughness:.69});
@@ -42,8 +42,8 @@ export function addAirfieldParking(THREE,parent,{asphalt,paving,merge}){
    if(turned)surface(d,w,v,y,u,material);
    else surface(w,d,u,y,v,material);
   };
+  if(bare)continue; // owner: entrance lane rows removed entirely (no grey patch, no markings)
   rowSurface(width,length,across,.024,along,asphalt);
-  if(bare)continue; // owner: no stall lines or wheel stops in the entrance drive lane
   const accessibleWidth=3;
   const regularWidth=(width-.30-(accessibleBay===undefined?0:accessibleWidth))/(accessibleBay===undefined?stallCount:stallCount-1);
   let stallEdge=across-width/2+.15;
@@ -52,9 +52,9 @@ export function addAirfieldParking(THREE,parent,{asphalt,paving,merge}){
    const stallWidth=accessible?accessibleWidth:regularWidth;
    const spot=stallEdge+stallWidth/2;
    if(accessible)rowSurface(stallWidth-.17,length-.30,spot,.026,along,blue);
-   rowSurface(.1,length-.16,stallEdge,.034,along,chalk);
+   rowSurface(.11,length-.16,stallEdge,.048,along,chalk);
    stallEdge+=stallWidth;
-   if(i===stallCount-1)rowSurface(.1,length-.16,stallEdge,.034,along,chalk);
+   if(i===stallCount-1)rowSurface(.11,length-.16,stallEdge,.048,along,chalk);
    const stop=along+stopSide*2.12;
    const stopX=turned?stop:spot,stopZ=turned?spot:stop;
    const curb=wheelStop.clone();
@@ -73,7 +73,7 @@ export function addAirfieldParking(THREE,parent,{asphalt,paving,merge}){
   const geometry=merge(parts);
   parts.forEach(part=>part.dispose());
   const mesh=new THREE.Mesh(geometry,material);
-  if(material===concrete)mesh.name="Individual concrete parking wheel stops";
+  if(material===concrete)mesh.name="Individual concrete parking wheel stops";if(material===chalk){mesh.name="Painted parking stall lines";mesh.renderOrder=3;}
   mesh.receiveShadow=true;root.add(mesh);
  }
  root.userData.parkingBays=bays;

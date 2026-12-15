@@ -52,12 +52,12 @@ function maps(kind) {
 // fade below it. h = height on the crown (m); taper = scissor taper toward the
 // ears and nape; quiff = extra lift at the front top; coils = loose coils on top.
 export const HAIR_CUTS = {
- curls:    {surface: "curl", side: 0, back: 0, soft: .2, h: .0145, sideTrim: .45, uv: [11, 5.5], rough: .72, normal: 1.6, coils: 2000},
- afro:     {surface: "curl", stubble: "fade", side: .64, back: .48, soft: .22, h: .024, sideTrim: .3, uv: [11, 5.5], rough: .74, normal: 1.6, coils: 2400},
- short:    {surface: "messy", side: 0, back: 0, soft: .2, h: .0078, sideTrim: .55, taper: 1, uv: [16, 8], rough: .74, normal: 1.8, coils: 2600, lock: .011, mess: .9},
- textured: {surface: "messy", side: 0, back: 0, soft: .2, h: .0085, sideTrim: .6, taper: 1, quiff: .013, uv: [14, 7], rough: .72, normal: 1.8, coils: 3000, lock: .013, mess: 1.4, spike: .004},
- fade:     {surface: "messy", stubble: "fade", side: .66, back: .5, soft: .2, h: .0075, sideTrim: .3, uv: [16, 8], rough: .74, normal: 1.8, coils: 2200, lock: .01, mess: 1.1},
- slick:    {surface: "combed", side: 0, back: 0, soft: .2, h: .0072, sideTrim: .55, taper: 1, uv: [18, 6], rough: .56, normal: 1.4, coils: 2600, lock: .022, mess: .25, flow: "back"},
+ curls:    {surface: "curl", side: 0, back: 0, soft: .2, h: .0145, sideTrim: .45, uv: [11, 5.5], rough: .8, normal: .65, coils: 850},
+ afro:     {surface: "curl", stubble: "fade", side: .64, back: .48, soft: .22, h: .024, sideTrim: .3, uv: [11, 5.5], rough: .82, normal: .7, coils: 1200},
+ short:    {surface: "messy", side: 0, back: 0, soft: .2, h: .0078, sideTrim: .55, taper: 1, uv: [11, 5.5], rough: .84, normal: .55, coils: 650, lock: .0055, mess: .55},
+ textured: {surface: "messy", side: 0, back: 0, soft: .2, h: .0085, sideTrim: .6, taper: 1, quiff: .013, uv: [11, 5.5], rough: .82, normal: .6, coils: 800, lock: .007, mess: .75, spike: .002},
+ fade:     {surface: "messy", stubble: "fade", side: .66, back: .5, soft: .2, h: .0075, sideTrim: .3, uv: [11, 5.5], rough: .84, normal: .55, coils: 450, lock: .005, mess: .5},
+ slick:    {surface: "combed", side: 0, back: 0, soft: .2, h: .0072, sideTrim: .55, taper: 1, uv: [13, 5], rough: .76, normal: .55, coils: 650, lock: .012, mess: .18, flow: "back"},
  buzz:     {surface: "stubble", mass: false, stubble: "full", stubbleOpacity: .95, side: 0, back: 0, soft: .1, h: 0, sideTrim: 0, uv: [34, 17], rough: .9, normal: 1},
 };
 export const HAIR_CUT_STYLES = new Set(Object.keys(HAIR_CUTS));

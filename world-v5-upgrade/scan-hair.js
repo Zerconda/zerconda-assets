@@ -1,29 +1,54 @@
-// Real hair cut out of the owner's scanned portrait models (tools/hx.mjs): the scan's own hair
-// geometry and texture, with the scan's skin unmixed out of the texture (alpha = amount of hair),
-// so fades blend onto any skin tone. At run time each piece is fitted to the character's head:
-// mapped by the ears and nose tip (scan landmarks -> this head), then held on the scalp so it
-// never sinks in or floats off. It rides on the head bone like the built cuts.
-import {Color, Mesh, Vector3, Matrix3, Matrix4, FrontSide} from 'three';
+// Real hair from the owner's scanned portrait models. Each scan's hair (cut out by tools/hx.mjs,
+// skin unmixed so alpha = amount of hair) is baked by tools/hmap.mjs into a map around the skull:
+// colour + density in every direction, and how far the hair stands off the head. At run time the
+// map is laid on the character's OWN scalp and chin (its own head triangles, raised by the hair's
+// height), so it always fits that head: nothing floats, nothing sinks in, no gaps.
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {Color, Mesh, Vector3, Matrix3, Matrix4, FrontSide, BufferGeometry, Float32BufferAttribute, MeshStandardMaterial, TextureLoader, SRGBColorSpace, LinearFilter} from 'three';
 
 const HEAD_BONE = "Bip01_Head";
 export const SCAN_HAIR_MESH = "zm_scan_hair";
 export const SCAN_BEARD_MESH = "zm_scan_beard";
-const FILES = {
- fadeLight: "scan-hair-fade-light-v1.glb", fadeDark: "scan-hair-fade-dark-v1.glb", curls: "scan-hair-curls-v1.glb",
- slick: "scan-hair-slick-v1.glb", short: "scan-hair-short-v1.glb", afro: "scan-hair-afro-v1.glb", buzz: "scan-hair-buzz-v1.glb", goatee: "scan-beard-goatee-v1.glb",
-};
-// [min, max] distance of the piece over the skin (m): it never sinks in, never floats
-const THICK = {short: [.003, .028], afro: [.004, .07], fadeLight: [.003, .032], fadeDark: [.003, .024], curls: [.0035, .05], slick: [.003, .024], buzz: [.0022, .008], goatee: [.0042, .028]};
+const FILES = {fadeLight: "fade-light", fadeDark: "fade-dark", curls: "curls", slick: "slick", short: "short", afro: "afro", buzz: "buzz", goatee: "goatee", mustache: "goatee"};
+// [min, max] height of the hair over the skin (m)
+const THICK = {short: [.003, .02], afro: [.004, .06], fadeLight: [.0025, .014], fadeDark: [.0025, .012], curls: [.0035, .035], slick: [.003, .016], buzz: [.0018, .005], goatee: [.0025, .016], mustache: [.0025, .01]};
+// Styles with real volume (sponge twists) also carry the scan's own hair geometry over the scalp layer.
+const VOLUME = {afro: "scan-hair-afro-v1.glb"};
+const VTHICK = {afro: [.012, .07]};
+const vcache = new Map();
+function loadVolume(key) {
+ if (!vcache.has(key)) vcache.set(key, new GLTFLoader().loadAsync(new URL("./assets/" + VOLUME[key], import.meta.url).href).then(gltf => {
+  let mesh = null; gltf.scene.traverse(o => { if (!mesh && o.isMesh) mesh = o; });
+  return {mesh, ref: gltf.parser.json.extras?.zRef};
+ }));
+ return vcache.get(key);
+}
 export const SCAN_HAIR_STYLES = new Set(["fadeLight", "fadeDark", "curls", "slick", "buzz", "short", "afro"]);
 
 const cache = new Map();
 function load(key) {
- if (!cache.has(key)) cache.set(key, new GLTFLoader().loadAsync(new URL("./assets/" + FILES[key], import.meta.url).href).then(gltf => {
-  let mesh = null; gltf.scene.traverse(o => { if (!mesh && o.isMesh) mesh = o; });
-  return {mesh, ref: gltf.parser.json.extras?.zRef};
- }));
- return cache.get(key);
+ const f = FILES[key];
+ if (!cache.has(f)) {
+  const url = ext => new URL("./assets/scan-map-" + f + "-v1." + ext, import.meta.url).href;
+  cache.set(f, Promise.all([
+   fetch(url("json")).then(r => r.json()),
+   fetch(url("rad")).then(r => r.arrayBuffer()),
+   new TextureLoader().loadAsync(url("webp")),
+  ]).then(([meta, rad, tex]) => {
+   tex.colorSpace = SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = LinearFilter; tex.magFilter = LinearFilter; tex.flipY = false;
+   // alpha on the CPU, to know which of the head's triangles carry hair
+   const c = document.createElement("canvas"); c.width = c.height = 256;
+   const x = c.getContext("2d"); x.drawImage(tex.image, 0, 0, 256, 256);
+   const id = x.getImageData(0, 0, 256, 256).data, al = new Uint8Array(256 * 256);
+   let ls = 0, ln = 0; const lin = c => Math.pow(c / 255, 2.2);
+   for (let k = 0; k < al.length; k++) { al[k] = id[k * 4 + 3]; if (al[k] > 200) { ls += .2126 * lin(id[k * 4]) + .7152 * lin(id[k * 4 + 1]) + .0722 * lin(id[k * 4 + 2]); ln++; } }
+   // dilate so a triangle is kept if hair is anywhere near it
+   const al2 = new Uint8Array(al.length);
+   for (let y = 0; y < 256; y++) for (let xx = 0; xx < 256; xx++) { let m = 0; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const yy = y + dy, x2 = xx + dx; if (yy >= 0 && yy < 256 && x2 >= 0 && x2 < 256) m = Math.max(m, al[yy * 256 + x2]); } al2[y * 256 + xx] = m; }
+   return {meta, rad: new Uint16Array(rad), tex, alpha: al2, raw: al, lum: ln ? ls / ln : 0};
+  }));
+ }
+ return cache.get(f);
 }
 export function preloadScanHair(key) { if (FILES[key]) load(key).catch(() => {}); }
 
@@ -43,7 +68,7 @@ function headFrame(root) {
  const active = infl.map((v, i) => [i, v]).filter(([, v]) => v);
  const up = new Vector3(0, 1, 0).applyMatrix3(toBoneN).normalize(), front = new Vector3(0, 0, 1).applyMatrix3(toBoneN).normalize();
  const side = new Vector3().crossVectors(up, front).normalize();
- const pts = [], p = new Vector3();
+ const pts = [], p = new Vector3(), vmap = new Int32Array(pos.count).fill(-1);
  for (let i = 0; i < pos.count; i++) {
   let w = 0;
   if (si && sw) for (let c = 0; c < 4; c++) { const j = si.getComponent(i, c); if (j === bi || /head/i.test(body.skeleton.bones[j]?.name || "")) w += sw.getComponent(i, c); }
@@ -51,7 +76,7 @@ function headFrame(root) {
   p.fromBufferAttribute(pos, i);
   for (const [t, v] of active) { const d = targets[t]; p.x += d.getX(i) * v; p.y += d.getY(i) * v; p.z += d.getZ(i) * v; }
   p.applyMatrix4(toBone);
-  pts.push(p.clone());
+  vmap[i] = pts.length; pts.push(p.clone());
  }
  if (pts.length < 100) return null;
  let crown = -Infinity; for (const q of pts) crown = Math.max(crown, q.dot(up));
@@ -101,7 +126,117 @@ function headFrame(root) {
   const v00 = at3(t0, p0), v01 = at3(t0, p0 + 1), v10 = at3(t0 + 1, p0), v11 = at3(t0 + 1, p0 + 1);
   if (v00 <= 0 || v01 <= 0 || v10 <= 0 || v11 <= 0) return Math.max(v00, v01, v10, v11);
   return (v00 * (1 - b) + v01 * b) * (1 - a) + (v10 * (1 - b) + v11 * b) * a; };
- return {bone, up, front, side, ears, earMid, nose, centre, reach, bin, reachAt, reachExact};
+ return {bone, up, front, side, ears, earMid, nose, centre, reach, bin, reachAt, reachExact, pts, vmap, index: g.index, crown};
+}
+
+
+// octahedral direction -> map uv (same as tools/hmap.mjs)
+function octUV(meta, x, y, z) {
+ let a, b, c; if (meta.mode === "beard") { a = x; b = y; c = z; } else { a = x; b = z; c = y; }
+ const s = Math.abs(a) + Math.abs(b) + Math.abs(c) || 1; a /= s; b /= s;
+ if (c < 0) { const na = (1 - Math.abs(b)) * Math.sign(a || 1), nb = (1 - Math.abs(a)) * Math.sign(b || 1); a = na; b = nb; }
+ const Z = meta.zoom || 1; return [a * .5 * Z + .5, b * .5 * Z + .5];
+}
+function radAt(map, u, v) {   // outermost hair radius (in scan ear-distances), 0 = no hair
+ const R = map.meta.rn, fx = u * R - .5, fy = v * R - .5, x0 = Math.floor(fx), y0 = Math.floor(fy);
+ let s = 0, w = 0;
+ for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+  const x = x0 + dx, y = y0 + dy; if (x < 0 || y < 0 || x >= R || y >= R) continue;
+  const r = map.rad[y * R + x] / 20000; if (!r) continue;
+  const ww = (1 - Math.abs(fx - x)) * (1 - Math.abs(fy - y)); s += r * ww; w += ww;
+ }
+ return w ? s / w : 0;
+}
+function alphaAt(map, u, v, raw) { if (u < 0 || v < 0 || u >= 1 || v >= 1) return 0; return (raw ? map.raw : map.alpha)[Math.floor(v * 256) * 256 + Math.floor(u * 256)]; }
+
+// This head <-> scan: hair is placed by the ears (and nose for depth), the beard by the nose and mouth.
+function mapping(meta, head, beard) {
+ const eR = new Vector3(...meta.ears.r), eL = new Vector3(...meta.ears.l), rn = new Vector3(...meta.nose);
+ const rMid = eR.clone().add(eL).multiplyScalar(.5);
+ const sx = head.ears[1].distanceTo(head.ears[-1]) / eR.distanceTo(eL);
+ const sz = (head.nose.dot(head.front) - head.earMid.dot(head.front)) / (rn.z - rMid.z);
+ let sy = (sx + sz) / 2;
+ // hair: height from the ears to the top of the skull sets the vertical size, so the hairline lands at the same place on every head
+ if (!beard && meta.top && !meta.keepSy && globalThis.zScanNewSy) { const refUp = meta.top - rMid.y - .012 / sx, headUp = head.crown - head.earMid.dot(head.up); if (refUp > 0 && headUp > 0) sy = headUp / refUp; }
+ const by = beard ? sy * (globalThis.zBeardSy ?? .9) : sy;
+ const A = beard ? rn : rMid;
+ // hair height is set from the nose tip (found the same way on every head; the ear point is not)
+ const O = beard ? head.nose.clone().addScaledVector(head.up, globalThis.zBeardLift ?? .006) : head.earMid.clone().addScaledVector(head.up, globalThis.zScanEarY ? 0 : head.nose.dot(head.up) + (rMid.y - rn.y) * sy - head.earMid.dot(head.up));
+ const toRef = (p, out) => { const d = p.clone().sub(O); return out.set(A.x + d.dot(head.side) / sx, A.y + d.dot(head.up) / by, A.z + d.dot(head.front) / sz); };
+ const toHead = (q0, out) => { const q = q0.clone(); return out.copy(O).addScaledVector(head.side, (q.x - A.x) * sx).addScaledVector(head.up, (q.y - A.y) * by).addScaledVector(head.front, (q.z - A.z) * sz); };
+ return {toRef, toHead, sx, sy, sz};
+}
+
+function buildShell(map, head, thick, key) {
+ const beard = map.meta.mode === "beard", M = mapping(map.meta, head, beard);
+ const C = new Vector3(...map.meta.center), ED = map.meta.ed;
+ const cA = M.toHead(C, new Vector3());   // the scan's skull centre on this head
+ const n = head.pts.length, q = new Vector3(), d = new Vector3(), tq = new Vector3(), tp = new Vector3();
+ const out = new Float32Array(n * 3), refq = new Float32Array(n * 3), keep = new Uint8Array(n);
+ // ears: never cover them (hair goes round them)
+ const earBox = p => { for (const sd of [1, -1]) { const e = head.ears[sd]; const ds = (e.dot(head.side) - p.dot(head.side)) * sd, dh = p.dot(head.up) - e.dot(head.up), df = p.dot(head.front) - e.dot(head.front); if (ds < .022 && dh > -.04 && dh < .03 && df > -.035 && df < .03) return true; } return false; };
+ const lo = globalThis.zScanMinT ?? thick[0]; let maxH = 0, maxT = 0;
+ for (let i = 0; i < n; i++) {
+  const p = head.pts[i];
+  M.toRef(p, q); d.subVectors(q, C);
+  refq[i * 3] = d.x; refq[i * 3 + 1] = d.y; refq[i * 3 + 2] = d.z;
+  const [u, v] = octUV(map.meta, d.x, d.y, d.z);
+  const radial = tp.subVectors(p, cA); const rv = radial.length(); radial.divideScalar(rv || 1);
+  // the skin's own surface must face outward from the skull centre (drops eyes, mouth inside, nostrils)
+  keep[i] = alphaAt(map, u, v) > 4 && !earBox(p) ? 1 : 0;
+  let rr = rv + lo;
+  const hr = radAt(map, u, v);
+  if (hr > 0) { tq.copy(C).addScaledVector(d.normalize(), hr * ED); M.toHead(tq, tq); const rt = tq.distanceTo(cA); const full = Math.min(rv + thick[1], Math.max(rv + lo, rt));
+   const w = Math.min(1, alphaAt(map, u, v, true) / (key === "short" || key === "slick" ? 90 : 200)); rr = rv + lo + (full - rv - lo) * w * w * (3 - 2 * w); }
+  maxH = Math.max(maxH, rr - rv); if (hr > 0) maxT = Math.max(maxT, (hr * ED * M.sy));   // the hair's height tapers to nothing where it thins out
+  out[i * 3] = cA.x + radial.x * rr; out[i * 3 + 1] = cA.y + radial.y * rr; out[i * 3 + 2] = cA.z + radial.z * rr;
+ }
+ const tri = [], idx = head.index.array, vm = head.vmap;
+ for (let t = 0; t < idx.length; t += 3) {
+  const a = vm[idx[t]], b = vm[idx[t + 1]], c = vm[idx[t + 2]];
+  if (a < 0 || b < 0 || c < 0) continue;
+  if (!(keep[a] || keep[b] || keep[c])) continue;
+  // only outward-facing skin (the scalp/chin surface, not the inside of the mouth or eyes)
+  const pa = head.pts[a], pb = head.pts[b], pc = head.pts[c];
+  const nn = new Vector3().subVectors(pb, pa).cross(new Vector3().subVectors(pc, pa));
+  const ctr = pa.clone().add(pb).add(pc).multiplyScalar(1 / 3).sub(cA);
+  if (nn.dot(ctr) <= 0) continue;
+  tri.push(a, b, c);
+ }
+ // compact
+ const re = new Int32Array(n).fill(-1), P = [], Q = []; let k = 0; const I = [];
+ for (const v of tri) { if (re[v] < 0) { re[v] = k++; P.push(out[v * 3], out[v * 3 + 1], out[v * 3 + 2]); Q.push(refq[v * 3], refq[v * 3 + 1], refq[v * 3 + 2]); } I.push(re[v]); }
+ const g = new BufferGeometry();
+ g.setAttribute("position", new Float32BufferAttribute(P, 3));
+ g.setAttribute("zq", new Float32BufferAttribute(Q, 3));
+ g.setIndex(I);
+ g.computeVertexNormals(); g.computeBoundingSphere();
+ globalThis.zScanDbg = {key, earH: head.earMid.dot(head.up), crown: head.crown, noseH: head.nose.dot(head.up), noseF: head.nose.dot(head.front) - head.earMid.dot(head.front), ED: head.ears[1].distanceTo(head.ears[-1]), earF: head.earMid.dot(head.front), sx: M.sx, sy: M.sy, sz: M.sz, tris: I.length / 3, verts: k, maxH, maxT};
+ return g;
+}
+
+function material(map, color, key) {
+ const meta = map.meta, h = meta.hair || [20, 20, 20], lin = c => Math.pow(c / 255, 2.2);
+ const lm = Math.max(.002, map.lum || (.2126 * lin(h[0]) + .7152 * lin(h[1]) + .0722 * lin(h[2])));
+ const m = new MeshStandardMaterial({color: 0xffffff, roughness: .82, metalness: 0, transparent: true, alphaTest: .03, side: FrontSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
+ const u = {zMap: {value: map.tex}, zHairColor: {value: new Color(color)}, zHairLm: {value: lm}, zHairA: {value: key === "buzz" ? .8 : 1},
+  zHairLo: {value: {curls: .08, short: .02, slick: .02, afro: .08}[key] ?? 0}, zHairHi: {value: {curls: .4, short: .38, slick: .38, afro: .45}[key] ?? 1},
+  zOct: {value: meta.mode === "beard" ? 1 : 0}, zZoom: {value: meta.zoom || 1},
+  zYMin: {value: key === "mustache" ? (meta.nose[1] + meta.chin[1]) / 2 - meta.center[1] + .02 * meta.ed : -1e3}};
+ m.userData.zHair = u;
+ m.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, u);
+  sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 zq; varying vec3 vZq;").replace("#include <begin_vertex>", "#include <begin_vertex>\n vZq = zq;");
+  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+uniform sampler2D zMap; uniform vec3 zHairColor; uniform float zHairLm, zHairA, zHairLo, zHairHi, zOct, zZoom, zYMin; varying vec3 vZq;
+vec2 zOctUV(vec3 d){ vec3 e = zOct > .5 ? d : vec3(d.x, d.z, d.y); vec2 p = e.xy / (abs(e.x) + abs(e.y) + abs(e.z));
+ if (e.z < 0.) p = (1. - abs(p.yx)) * vec2(p.x >= 0. ? 1. : -1., p.y >= 0. ? 1. : -1.); return p * .5 * zZoom + .5; }`)
+   .replace("#include <map_fragment>", `{ vec2 zuv = zOctUV(normalize(vZq)); vec4 t = (zuv.x < 0. || zuv.y < 0. || zuv.x > 1. || zuv.y > 1.) ? vec4(0.) : texture2D(zMap, zuv);
+  float L = dot(t.rgb, vec3(.2126, .7152, .0722)); diffuseColor.rgb = zHairColor * clamp(pow(L / zHairLm, .8), .25, 2.2);
+  diffuseColor.a = smoothstep(zHairLo, zHairHi, t.a) * zHairA * step(zYMin, vZq.y); }`);
+ };
+ m.customProgramCacheKey = () => "zScanShell";
+ return m;
 }
 
 function fit(src, ref, head, thick, beard = false) {
@@ -130,7 +265,7 @@ function fit(src, ref, head, thick, beard = false) {
  return g;
 }
 
-function material(src, color, ref, key) {
+function meshMaterial(src, color, ref, key) {
  const m = src.material.clone();
  m.transparent = true; m.depthWrite = true; m.alphaTest = .03; m.side = FrontSide;
  m.roughness = .8; m.metalness = 0; m.normalMap = null; m.roughnessMap = null; m.metalnessMap = null;   // the scan's surface maps belong to its own head shape
@@ -144,7 +279,7 @@ function material(src, color, ref, key) {
   sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 zHairColor; uniform float zHairLm; uniform float zHairA; uniform float zHairLo; uniform float zHairHi;")
    .replace("#include <color_fragment>", "#include <color_fragment>\n { float L = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)); diffuseColor.rgb = zHairColor * clamp(L / zHairLm, .3, 2.4); diffuseColor.a = smoothstep(zHairLo, zHairHi, diffuseColor.a) * zHairA; }   // solid hair, soft edges" + (globalThis.zScanOpaque ? "\n diffuseColor.a = 1.0;" : "") + "");
  };
- m.customProgramCacheKey = () => "zScanHair";
+ m.customProgramCacheKey = () => "zScanHairMesh";
  return m;
 }
 
@@ -155,21 +290,32 @@ function remove(root, name) {
 export const removeScanHair = root => remove(root, SCAN_HAIR_MESH);
 export const removeScanBeard = root => remove(root, SCAN_BEARD_MESH);
 
-/** Put the scanned hair `key` (or the beard, key "goatee") on a shared-body avatar. */
+/** Put the scanned hair `key` (or a beard: "goatee", "mustache") on a shared-body avatar. */
 export async function attachScan(root, key, color = "#211c1a") {
  if (!FILES[key]) return false;
- const name = key === "goatee" ? SCAN_BEARD_MESH : SCAN_HAIR_MESH;
+ const name = key === "goatee" || key === "mustache" ? SCAN_BEARD_MESH : SCAN_HAIR_MESH;
  const tk = "zScanTok_" + name, token = (root.userData[tk] = (root.userData[tk] || 0) + 1);
- const {mesh: src, ref} = await load(key);
+ const map = await load(key);
  if (root.userData[tk] !== token) return false;   // a newer choice replaced this one
- if (!src || !ref) return false;
  const head = headFrame(root);
- if (!head) return false;
+ if (!head || !head.index) return false;
  remove(root, name);
- const out = new Mesh(fit(src, ref, head, THICK[key], key === "goatee"), material(src, color, ref, key));
- out.name = name; out.frustumCulled = false; out.castShadow = true; out.renderOrder = 2;
+ const out = new Mesh(buildShell(map, head, THICK[key], key), material(map, color, key));
+ out.name = name; out.frustumCulled = false; out.castShadow = false; out.renderOrder = 2;
  out.userData.scanOwner = root.uuid; out.userData.scanKey = key;
  head.bone.add(out);
+ if (VOLUME[key]) {
+  const {mesh: src, ref} = await loadVolume(key);
+  if (root.userData[tk] !== token || !src || !ref) return true;
+  const vg = fit(src, ref, head, VTHICK[key], false);
+  { const rp = src.geometry.attributes.position, eR = ref.ears.r, eL = ref.ears.l, ed = Math.hypot(eR[0] - eL[0], eR[1] - eL[1], eR[2] - eL[2]), ymin = (eR[1] + eL[1]) / 2 + .42 * ed, ix = vg.index.array, keep = [];
+   for (let t = 0; t < ix.length; t += 3) if (rp.getY(ix[t]) > ymin && rp.getY(ix[t + 1]) > ymin && rp.getY(ix[t + 2]) > ymin) keep.push(ix[t], ix[t + 1], ix[t + 2]);
+   vg.setIndex(keep); }   // the twists sit on the crown; nothing hangs down at the temples
+  const vol = new Mesh(vg, meshMaterial(src, color, ref, key));
+  vol.name = name; vol.frustumCulled = false; vol.castShadow = true; vol.renderOrder = 3;
+  vol.userData.scanOwner = root.uuid; vol.userData.scanKey = key;
+  head.bone.add(vol);
+ }
  return true;
 }
 export function recolorScan(root, color) {

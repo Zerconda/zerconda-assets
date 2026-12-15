@@ -3,11 +3,11 @@
 // settings, skin texture, eyes, hair and facial hair, so every clothing item
 // fits every preset.
 import {CanvasTexture, Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
-import {attachScan, removeScanHair, removeScanBeard, recolorScan, SCAN_HAIR_STYLES} from "./scan-hair.js?v=20261215-scan4";
+import {attachScan, removeScanHair, removeScanBeard, recolorScan, SCAN_HAIR_STYLES} from "./scan-hair.js?v=20261215-shell2";
 import {buildSharedCurls, removeSharedCurls, CURLS_MESH, HAIR_CUT_STYLES} from "./avatar-curls.js?v=20261215-cuts26";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v145";
-export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v145";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v146";
+export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v146";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -223,7 +223,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v145", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v146", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
@@ -237,7 +237,7 @@ function texture(file, color = true) {
 // Facial hair styles -> strand groups (MPFB hair-editor grooms, CC0).
 const STRANDS = {
  none: [], stubble: [], "heavy-stubble": [],
- mustache: ["wild_moustache"], goatee: [], "mustache-goatee": [],  // owner: goatees are short and boxed (dense trimmed chin + moustache), not a long point
+ mustache: [], goatee: [], "mustache-goatee": [],  // owner: goatees are short and boxed (dense trimmed chin + moustache), not a long point
  full: ["short_beard", "short_moustache"],  // short and neatly trimmed
  "medium-beard": ["wild_beard", "wild_moustache"],
  "thick-beard": ["wild_thick_beard", "wild_thick_moustache"],
@@ -376,7 +376,8 @@ export function applySharedAvatarLook(root, id, {skin, eyes, facialHair, hairCol
  { const lumNow = lum(skin || entry.skin || "#c8a080"); if (root.userData.zmSkinLum !== lumNow) { root.userData.zmSkinLum = lumNow; if (root.userData.zmCurls) { root.userData.zmCurls.key = null; updateCurls(root); } } }
  const style = facialHair ?? entry.facialHair;
  // owner: goatees are the real scanned goatee (moustache + boxed chin), fitted to this face
- if (!entry.female && (style === "goatee" || style === "mustache-goatee")) attachScan(root, "goatee", hairColor || entry.hairColor || "#1b1410").catch(e => console.warn("scan goatee", e)); else removeScanBeard(root);
+ const beardKey = entry.female ? null : style === "goatee" || style === "mustache-goatee" ? "goatee" : style === "mustache" ? "mustache" : null;
+ if (beardKey) attachScan(root, beardKey, hairColor || entry.hairColor || "#1b1410").catch(e => console.warn("scan goatee", e)); else removeScanBeard(root);
  const strands = new Set((STRANDS[style] ?? []).map(name => "zm_strands_" + name));
  // Geometry brows (Mindfront Eyebrows 01, CC0); the strand brow is the fallback.
  const browMesh = entry.female ? "zf_brows_" + (FEMALE_BROWS[id] ?? "02") : "zm_brows_" + (BROW_SHAPES[id] ?? "08");

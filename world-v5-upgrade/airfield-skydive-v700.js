@@ -38,7 +38,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
  let stage=null;
  /* owner: you can only jump while the plane is over town, inside the walls */const overTown=()=>{const q=stage?.plane;return!!q&&q.x>-700&&q.x<598&&q.z>-1380&&q.z<230};
  mkButton('skydive-jump','Jump',()=>{if(stage?.name==='cruise'&&stage.ready&&overTown())beginFall()},()=>stage?.name==='cruise'&&stage.ready&&overTown());
- mkButton('skydive-skip','Skip to landing',()=>{/* owner: jump straight to the last few metres so you still see yourself land */if(!stage||(stage.name!=='fall'&&stage.name!=='canopy'))return;if(stage.name==='fall')openChute();if(!canWalk(stage.pos.x,stage.pos.z)){stage.pos.x=LAND.x+8;stage.pos.z=LAND.z-14}stage.pos.y=Math.min(stage.pos.y,14)},()=>(stage?.name==='fall'||stage?.name==='canopy')&&stage.pos?.y>18);
+ mkButton('skydive-skip','Skip to landing',()=>{/* owner: jump straight to the last few metres so you still see yourself land */if(!stage||(stage.name!=='fall'&&stage.name!=='canopy'))return;if(stage.name==='fall')openChute();stage.pos.x=LAND.x+8;stage.pos.z=LAND.z-14;stage.pos.y=Math.min(stage.pos.y,45)},()=>(stage?.name==='fall'||stage?.name==='canopy')&&stage.pos?.y>50);
  mkButton('skydive-chute','Open parachute',()=>{if(stage?.name==='fall')openChute()},()=>stage?.name==='fall');
 
  /* ---------- the flying plane: a copy of one of the airfield planes ---------- */
@@ -55,11 +55,11 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
  const play=a=>{try{a.currentTime=0;a.play().catch(()=>{})}catch{}};
  function soundStop(){for(const a of[eStart,eLoop,ann,wind])if(a){try{a.pause()}catch{}}}
  function soundUpdate(S,dt){
-  if(!eStart){eStart=mk('skydive-engine-start-v1.mp3',.5);eLoop=mk('skydive-engine-loop-v1.mp3',0,true);ann=mk('skydive-takeoff-announce-v1.mp3',.9)}
+  if(!eStart){eStart=mk('skydive-engine-start-v2.mp3',.5);eLoop=mk('skydive-engine-loop-v2.mp3',0,true);ann=mk('skydive-takeoff-announce-v1.mp3',.9)}
   const n=S.name;
   if(n==='seat'&&!S.engStarted){S.engStarted=1;play(eStart)}
   const want=n==='seat'?(S.t>8?.4:0):n==='taxi'?.42:n==='roll'?.75:n==='climb'?.68:n==='cruise'?.5:0;
-  if(want>0&&eLoop.paused&&S.engStarted)play(eLoop);
+  const spun=S.engStarted&&(eStart.paused||eStart.ended||eStart.currentTime>15);/* the steady run picks up as the start-up spool finishes */if(want>0&&eLoop.paused&&spun)play(eLoop);try{eLoop.preservesPitch=false;const pr=n==='roll'?1.12:n==='climb'?1.08:1;eLoop.playbackRate+=(pr-eLoop.playbackRate)*Math.min(1,dt*.6)}catch{}
   eLoop.volume=Math.max(0,Math.min(1,eLoop.volume+(want-eLoop.volume)*Math.min(1,dt*1.2)));
   if(want===0&&eLoop.volume<.02&&!eLoop.paused)eLoop.pause();
   if(n==='roll'&&!S.announced){S.announced=1;play(ann)}
@@ -116,7 +116,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
   onMessage('Scenic skydive · Head out to the apron · Your plane is taxiing up');
   return true;
  }
- function wearPack(){load('pack','skydive-backpack-v1.glb',.62).then(h=>{if(!stage)return;pack=h.clone(true);pack.name='Skydive backpack (parachute)';stage.packPending=pack}).catch(e=>console.warn('backpack',e))}
+ function wearPack(){/* the canopy is fetched now, so it is already there the moment it opens (also on Skip to landing) */load('chute','skydive-parachute-v1.glb',5.4).catch(()=>{});load('pack','skydive-backpack-v1.glb',.62).then(h=>{if(!stage)return;pack=h.clone(true);pack.name='Skydive backpack (parachute)';stage.packPending=pack}).catch(e=>console.warn('backpack',e))}
  function beginFall(){
   const door=local(1.7,FLOOR()+1.0,K());
   const fwd=new THREE.Vector3(0,0,1).applyQuaternion(craft.quaternion);
@@ -204,12 +204,15 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
     if(S.pos.y<=150)openChute();
    }else if(S.name==='canopy'){
     globalThis.zSkyAnim={speed:0};
-    const st=steerInput();if(st&&!S.manual){S.manual=1;onMessage('Steering · Left / right to turn')}
+    const st=steerInput();if(st&&!S.manual&&!S.finalApp){S.manual=1;onMessage('Steering · Left / right to turn')}
     if(!S.canopyHint){S.canopyHint=1;onMessage('Parachute open · A / D or ← → to steer')}
-    if(S.manual){/* player-steered glide: turn with left/right, always gliding forward */if(S.yaw===undefined)S.yaw=0;S.yaw-=st*.75*dt;S.bank=(S.bank||0)+(st*.35-(S.bank||0))*Math.min(1,dt*3);const sp=S.pos.y>1?11:2;S.pos.x+=Math.sin(S.yaw)*sp*dt;S.pos.z+=Math.cos(S.yaw)*sp*dt;S.pos.y=Math.max(0,S.pos.y-(S.pos.y>8?8.5:2.4)*dt)}
-    else{const dx=LAND.x-S.pos.x,dz=LAND.z-S.pos.z,dl=Math.hypot(dx,dz);const h=Math.min(40,dl/Math.max(.6,(S.pos.y)/8.5));
+    if(S.manual&&S.pos.y<70){S.manual=0;S.finalApp=1;onMessage('Final approach · Landing in the open field at North Airfield')}/* owner: never come down into buildings - the last 70 m always glide in to the clear landing field */
+    if(S.manual){/* player-steered glide: turn with left/right, always gliding forward */if(S.yaw===undefined)S.yaw=0;S.yaw-=st*.75*dt;{/* stay within reach of the landing field: past 220 m the canopy turns you back */const ddx=LAND.x-S.pos.x,ddz=LAND.z-S.pos.z;if(Math.hypot(ddx,ddz)>220){let dy=Math.atan2(ddx,ddz)-S.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));S.yaw+=Math.sign(dy)*Math.min(Math.abs(dy),.9*dt)}}S.bank=(S.bank||0)+(st*.35-(S.bank||0))*Math.min(1,dt*3);const sp=S.pos.y>1?11:2;S.pos.x+=Math.sin(S.yaw)*sp*dt;S.pos.z+=Math.cos(S.yaw)*sp*dt;S.pos.y=Math.max(0,S.pos.y-(S.pos.y>8?8.5:2.4)*dt)}
+    else{const dx=LAND.x-S.pos.x,dz=LAND.z-S.pos.z,dl=Math.hypot(dx,dz);const h=Math.min(S.finalApp?60:40,dl/Math.max(.6,(S.pos.y-25)/8.5));   // reach the field while still well above the rooftops
     S.pos.x+=dl>.5?dx/dl*h*dt:0;S.pos.z+=dl>.5?dz/dl*h*dt:0;S.pos.y=Math.max(0,S.pos.y-(S.pos.y>8?8.5:2.4)*dt);S.yaw=Math.atan2(dx,dz);S.bank=0}
     /* owner: windy - gusts push you around and the canopy sways */if(S.pos.y>1.5){const gt=S.t,g=Math.sin(gt*.7)*.6+Math.sin(gt*1.9+1)*.4;S.pos.x+=(2.2+g*2.4)*dt;S.pos.z+=Math.sin(gt*.45)*1.6*dt;S.sway=Math.sin(gt*1.6)*.09+g*.07}else S.sway=0;
+    /* owner: never through buildings - below 30 m you only come down over open ground; over anything else you hold height and glide on to the field */
+    if(S.pos.y<30&&!canWalk(S.pos.x,S.pos.z)){S.pos.y=Math.max(S.pos.y,S.lastSafeY??30);const ddx=LAND.x-S.pos.x,ddz=LAND.z-S.pos.z,dd=Math.hypot(ddx,ddz)||1;S.pos.x+=ddx/dd*14*dt;S.pos.z+=ddz/dd*14*dt;S.manual=0;S.finalApp=1}else S.lastSafeY=S.pos.y;
     p.x=S.pos.x;p.z=S.pos.z;
     if(craft){S.craftCarry.x+=Math.sin(S.craftCarry.yaw)*55*dt;S.craftCarry.z+=Math.cos(S.craftCarry.yaw)*55*dt;placeCraft(S.craftCarry);if(S.t>8){craft.removeFromParent();craft=null}}
     if(chute){chute.position.set(S.pos.x,S.pos.y+.9,S.pos.z);chute.rotation.set(0,S.yaw||0,0);chute.rotateZ(-(S.bank||0)-(S.sway||0))}

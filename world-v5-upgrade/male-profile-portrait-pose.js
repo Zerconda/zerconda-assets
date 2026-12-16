@@ -1,5 +1,5 @@
 import {Matrix4, Quaternion, Vector3} from "three";
-import {poseMaleProfileArms} from "./male-profile-standing-arms.js?v=20261208-v172";
+import {poseMaleProfileArms} from "./male-profile-standing-arms.js?v=20261208-v173";
 import {alignMaleProfileFootwear, poseMaleProfileStance} from "./male-profile-standing-pose.js?v=20261205-profile-starter-shoes";
 
 export {alignMaleProfileFootwear};

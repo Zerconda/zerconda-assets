@@ -25,24 +25,10 @@ export const uploadedProfileCharacters = [
 // owner: complete characters (body, face, hair and clothes in one rigged GLB), no customization
 uploadedProfileCharacters.push({
  id: "profile-char-white-tee", label: "White Tee", option: "Male Option 1", complete: true,
- asset: "./assets/profile-char-white-tee-v4.glb",
+ asset: "./assets/profile-char-white-tee-v5.glb",
  source: "https://www.meshy.ai/posts/standing-man-in-casual-clothes-01a1ef20-9181-771a-a3d3-59a749515bc4",
  credit: {author: "Meshy community (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
  adaptation: " · rig repaired for Zerconda",
-});
-uploadedProfileCharacters.push({
- id: "profile-char-mandy", label: "Peach Tee & Jeans", option: "Female Option 1", complete: true, female: true,
- asset: "./assets/profile-char-mandy-v1.glb",
- source: "https://www.meshy.ai",
- credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
- adaptation: " · prepared for Zerconda",
-});
-uploadedProfileCharacters.push({
- id: "profile-char-office", label: "White Blouse & Skirt", option: "Female Option 2", complete: true, female: true,
- asset: "./assets/profile-char-office-v1.glb",
- source: "https://www.meshy.ai",
- credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
- adaptation: " · prepared for Zerconda",
 });
 // owner: only these finished characters are offered; anyone on an older character moves onto one of them
 export function completeCharacterFor(female) { return uploadedProfileCharacters.find(c => c.complete && !!c.female === !!female); }

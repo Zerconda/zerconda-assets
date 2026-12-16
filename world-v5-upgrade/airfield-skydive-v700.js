@@ -221,7 +221,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
   addJet(g);
   const cab=g.getObjectByName('Executive jet cabin (inside view)')||g;
   /* the cabin itself has the back row and rear wall */
-  Promise.all([load('pilot','skydive-pilot-v1.glb',1.86),refChar]).then(([h,ref])=>{if(!ref)return;const G=rigStatue(h,ref);if(G){G.name='Skydive instructor';cab.add(G);g.userData.instr=G}}).catch(e=>console.warn('instructor',e));
+  /* owner: Dave (the skydive instructor) is his own rigged character, seated properly beside you */loader.loadAsync(ASSET('skydive-dave-v1.glb')).then(gl=>{const m=skClone(gl.scene);m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}});m.scale.setScalar(.97);/* the file is already in metres (1.9 m tall) */const G=new THREE.Group();G.name='Skydive instructor Dave';G.add(m);G.userData.bones=boneMap(m);cab.add(G);g.userData.instr=G}).catch(e=>console.warn('instructor',e));
   return g;
  }
  const local=(lx,ly,lz)=>craft.localToWorld(v3.set(lx,ly,lz)).clone();
@@ -434,7 +434,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
      const talking=!!(S.voice&&!S.voice.paused&&!S.voice.ended),tt=performance.now()/1000;
      seatPose(avatar,avatar.userData.zSkyB,local(.98,2.2,3.6),fw,upv,local(0,FLOOR(),0).dot(upv),{t:tt,seed:.7,lookAt:talking?local(-.98,3.1,3.6):null});
      if(!S.lapBelt&&S.name==='seat'&&S.t>.6){try{S.lapBelt=fitHarness(avatar,{lap:true})||1;if(S.harness?.parent){S.harness.removeFromParent();S.harness=fitHarness(avatar)}}catch(e){console.warn('belt',e);S.lapBelt=1}}
-        const I=craft.userData.instr;if(I?.userData.bones){I.position.set(0,0,0);I.quaternion.identity();I.updateMatrixWorld(true);seatPose(I,I.userData.bones,local(-.98,2.2,3.6),fw,upv,local(0,FLOOR(),0).dot(upv),{t:tt,seed:2.1,talking,lookAt:talking?local(.98,3.1,3.6):null})}}
+        const I=craft.userData.instr;if(I?.userData.bones){I.position.set(0,0,0);I.quaternion.identity();I.updateMatrixWorld(true);seatPose(I,I.userData.bones,local(-.98,2.2,3.6),fw,upv,local(0,FLOOR(),0).dot(upv),{t:tt,seed:2.1,talking,lookAt:talking?local(.98,3.1,3.6):null});if(!I.userData.strapped&&I.children[0]){I.userData.strapped=1;try{fitHarness(I.children[0],{lap:true})}catch(e){console.warn('dave straps',e)}}}}
     // chase camera off the right wing
     {const ci=craft.getObjectByName('Executive jet cabin (inside view)'),ex=craft.userData.jet;if(ci)ci.visible=inside;if(ex)ex.visible=!inside}
     if(inside){const eye=local(.25,FLOOR()+1.72,6.05);camera.position.copy(eye);const yw=Math.PI+cabinLook.yaw,pt=-.3+cabinLook.pitch;camera.lookAt(local(.25+Math.sin(yw)*2*Math.cos(pt),FLOOR()+1.72+Math.sin(pt)*2,6.05+Math.cos(yw)*2*Math.cos(pt)))}

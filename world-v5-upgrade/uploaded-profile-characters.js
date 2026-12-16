@@ -31,21 +31,14 @@ uploadedProfileCharacters.push({
  adaptation: " · rig repaired for Zerconda",
 });
 uploadedProfileCharacters.push({
- id: "profile-char-girl-tee", label: "White Tee & Leggings", option: "Female Option 1", complete: true, female: true,
- asset: "./assets/profile-char-girl-tee-v2.glb",
- source: "https://www.meshy.ai",
- credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
- adaptation: " · prepared for Zerconda",
-});
-uploadedProfileCharacters.push({
- id: "profile-char-mandy", label: "Peach Tee & Jeans", option: "Female Option 2", complete: true, female: true,
+ id: "profile-char-mandy", label: "Peach Tee & Jeans", option: "Female Option 1", complete: true, female: true,
  asset: "./assets/profile-char-mandy-v1.glb",
  source: "https://www.meshy.ai",
  credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
  adaptation: " · prepared for Zerconda",
 });
 uploadedProfileCharacters.push({
- id: "profile-char-office", label: "White Blouse & Skirt", option: "Female Option 3", complete: true, female: true,
+ id: "profile-char-office", label: "White Blouse & Skirt", option: "Female Option 2", complete: true, female: true,
  asset: "./assets/profile-char-office-v1.glb",
  source: "https://www.meshy.ai",
  credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},

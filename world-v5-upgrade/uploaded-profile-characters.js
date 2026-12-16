@@ -31,14 +31,7 @@ uploadedProfileCharacters.push({
  adaptation: " · rig repaired for Zerconda",
 });
 uploadedProfileCharacters.push({
- id: "profile-char-red-tee", label: "Red Tee", option: "Male Option 2", complete: true,
- asset: "./assets/profile-char-red-tee-v1.glb",
- source: "https://www.meshy.ai",
- credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
- adaptation: " · prepared for Zerconda",
-});
-uploadedProfileCharacters.push({
- id: "profile-char-pink-tee", label: "Pink Tee", option: "Male Option 3", complete: true,
+ id: "profile-char-pink-tee", label: "Pink Tee", option: "Male Option 2", complete: true,
  asset: "./assets/profile-char-pink-tee-v1.glb",
  source: "https://www.meshy.ai",
  credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},

@@ -2,7 +2,7 @@ import {mountSoundSettings} from './sound-settings-controls.js?v=20261205-admin-
 import {propertyTotals,propertyStatus,watchAdminProperties} from './admin-property-inventory.js?v=568';
 import {renderAdminVehicles} from './admin-vehicles.js?v=563';
 import{createAdminAnalytics}from'./admin-analytics.js?v=525';
-import{createAdminObjectives}from'./admin-objectives.js?v=20261211-objective-redo';
+import{createAdminObjectives}from'./admin-objectives.js?v=20261216-dave';
 import {createAdminItems} from './admin-items.js?v=20261125-items-v416';
 const STORE='zerconda-admin-values-v1',METRICS='zerconda-admin-metrics-v1',AUDIT='zerconda-admin-audit-v1';
 const secretKey=/password|secret|verifier|salt|token|credential|^(pin|code|entryCode|homeCode)$/i;

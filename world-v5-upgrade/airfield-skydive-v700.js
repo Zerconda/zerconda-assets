@@ -32,7 +32,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
 
  /* ---------- owner's Challenger 350 (its own geometry and texture; door and wheels split out so they move) ---------- */
  const DOORZ=-2.5+14*.535, SILL=4.15-14*.154;   // the jet's own passenger door, in the plane's frame
- let jetSrc=null;const jetReady=loader.loadAsync(ASSET('challenger-350-v4.glb')).then(g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const m=o.material;if(!m.userData.zIn){m.userData.zIn=1;m.side=THREE.DoubleSide;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n if(!gl_FrontFacing) diffuseColor.rgb*=.16;')};m.customProgramCacheKey=()=>'zJetInside';m.needsUpdate=true}}});jetSrc=g.scene;return g.scene}).catch(e=>{console.warn('jet',e);return null});
+ let jetSrc=null;const jetReady=loader.loadAsync(ASSET('challenger-350-v5.glb')).then(g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const m=o.material;if(!m.userData.zIn){m.userData.zIn=1;m.side=THREE.DoubleSide;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n if(!gl_FrontFacing) diffuseColor.rgb*=.16;')};m.customProgramCacheKey=()=>'zJetInside';m.needsUpdate=true}}});jetSrc=g.scene;return g.scene}).catch(e=>{console.warn('jet',e);return null});
  function addJet(g){return jetReady.then(src=>{if(!src||!g.parent)return;g.traverse(o=>{if(o!==g&&(o.name==='Challenger 350'||/challenger-350/.test(o.name))){o.visible=false;o.name='Challenger 350 (parked copy)'}});const j=src.clone(true);j.name='Challenger 350 (skydive)';g.userData.jet=j;j.position.set(0,4.15,-2.5);j.rotation.y=Math.PI/2;j.scale.setScalar(14);g.add(j);g.userData.door=j.getObjectByName('door');{/* the open doorway shows the dark cabin behind it */const dk=new THREE.Mesh(new THREE.BoxGeometry(.074,.186,.004),new THREE.MeshBasicMaterial({color:0x121418}));dk.position.set(-.535,-.062,.088);dk.name='Doorway (dark cabin behind)';j.add(dk)}g.userData.wheels=['wheel_nose','wheel_main_l','wheel_main_r'].map(n=>j.getObjectByName(n)).filter(Boolean)})}
  // the portable stairway stands on the apron by itself; the plane pulls up to it
  const stopPose=new THREE.Object3D();
@@ -51,6 +51,23 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
    upper:f(new RegExp('^'+s+'_upperarm$'),new RegExp('^'+S+'arm$'),new RegExp('^upperarm_'+s+'$')),fore:f(new RegExp('^'+s+'_forearm$'),new RegExp('^'+S+'forearm$'),new RegExp('^lowerarm_'+s+'$')),hand:f(new RegExp('^'+s+'_hand$'),new RegExp('^'+S+'hand$'),new RegExp('^hand_'+s+'$'))});
   return {pelvis:f(/^pelvis$/,/^hips$/,/pelvis|hips/),spine1:f(/^spine_01$/,/^spine$/,/^spine1$/),spine2:f(/^spine_02$/,/^spine1$/,/^spine2$/),spine3:f(/^spine_03$/,/^spine2$/,/^chest$/),neck:f(/^neck$/,/^neck_01$/,/neck/),head:f(/^head$/,/head$/),jaw:f(/^zjaw$/),L:side('l','left'),R:side('r','right')}}
  // sat properly: hips on the cushion, thighs along the seat, shins down, feet flat, hands on the thighs
+ // owner: under the canopy both hands are up on the steering toggles; the side you turn toward pulls down
+ function canopyArms(avatar,pull){
+  const B=boneMap(avatar);if(!B.L.upper||!B.R.upper||!B.neck)return null;avatar.updateMatrixWorld(true);
+  const up=new THREE.Vector3(0,1,0).applyQuaternion(avatar.getWorldQuaternion(new THREE.Quaternion())),fwd=new THREE.Vector3(0,0,1).applyQuaternion(avatar.getWorldQuaternion(new THREE.Quaternion()));
+  const hands={};
+  for(const k of['L','R']){const b=B[k];if(!b.fore||!b.hand)continue;
+   const Sh=b.upper.getWorldPosition(new THREE.Vector3()),E0=b.fore.getWorldPosition(new THREE.Vector3()),W0=b.hand.getWorldPosition(new THREE.Vector3());
+   const la=Sh.distanceTo(E0),lb=E0.distanceTo(W0);const out=Sh.clone().sub(B.neck.getWorldPosition(new THREE.Vector3()));out.addScaledVector(up,-out.dot(up)).addScaledVector(fwd,-out.dot(fwd)).normalize();
+   const p=Math.max(0,k==='R'?pull:-pull);// 0 = hands high, 1 = toggle pulled down to the shoulder
+   const T=Sh.clone().addScaledVector(up,(la+lb)*(.86-.62*p)).addScaledVector(out,.08+.1*p).addScaledVector(fwd,.04+.1*p);
+   const ST=T.clone().sub(Sh);let dd=Math.min(ST.length(),la+lb-1e-3);ST.normalize();
+   const ca=Math.max(-1,Math.min(1,(la*la+dd*dd-lb*lb)/(2*la*dd))),sa=Math.sqrt(1-ca*ca);
+   const bend=out.clone().addScaledVector(fwd,-.3);bend.addScaledVector(ST,-bend.dot(ST)).normalize();
+   const El=Sh.clone().addScaledVector(ST,la*ca).addScaledVector(bend,la*sa);
+   aim(b.upper,b.fore,El.clone().sub(Sh));aim(b.fore,b.hand,T.clone().sub(b.fore.getWorldPosition(new THREE.Vector3())));
+   b.hand.updateWorldMatrix(true,false);hands[k]=b.hand.getWorldPosition(new THREE.Vector3())}
+  return hands}
  function seatPose(root,B,seat,fwd,up,floorY,life){
   if(!B?.pelvis)return;root.updateWorldMatrix(true,true);
   const want=seat.clone().addScaledVector(up,.07+.09).addScaledVector(fwd,-.12),pel=B.pelvis.getWorldPosition(new THREE.Vector3());
@@ -243,8 +260,43 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
   onMessage('Scenic skydive · Head out to the apron · Your plane is taxiing up');
   return true;
  }
+
+ /* owner: the backpack's straps go around the wearer: over both shoulders, down the chest, a chest strap,
+    and (once seated) a lap belt with a red buckle - each strap is laid on the character's own body surface */
+ const strapMat=new THREE.MeshStandardMaterial({color:0x15171a,roughness:.75,side:THREE.DoubleSide});
+ const buckleMat=new THREE.MeshStandardMaterial({color:0xc8201c,roughness:.45,metalness:.2});
+ const metalMat=new THREE.MeshStandardMaterial({color:0x9aa0a6,roughness:.3,metalness:.8});
+ function bodyPoints(avatar){const pts=[];avatar.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(avatar.matrixWorld).invert(),v=new THREE.Vector3();
+  avatar.traverse(o=>{if(!o.isSkinnedMesh||!o.visible)return;const n=o.geometry.attributes.position.count,st=Math.max(1,Math.floor(n/30000));for(let i=0;i<n;i+=st){o.getVertexPosition(i,v);v.applyMatrix4(o.matrixWorld).applyMatrix4(inv);pts.push(v.x,v.y,v.z)}});return new Float32Array(pts)}
+ function ribbon(path,width,outward){const P=[],I=[];for(let i=0;i<path.length;i++){const a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)],t=b.clone().sub(a).normalize(),n=outward(path[i]),sd=new THREE.Vector3().crossVectors(t,n).normalize().multiplyScalar(width/2);
+   P.push(...path[i].clone().add(sd).toArray(),...path[i].clone().sub(sd).toArray());if(i)I.push(2*i-2,2*i-1,2*i,2*i-1,2*i+1,2*i)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return g}
+ function fitHarness(avatar,{lap=false}={}){
+  const B=boneMap(avatar);if(!B.pelvis||!B.neck||!B.L.upper||!B.R.upper)return null;avatar.updateMatrixWorld(true);
+  const inv=new THREE.Matrix4().copy(avatar.matrixWorld).invert(),L=o=>o.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
+  const neck=L(B.neck),pel=L(B.pelvis),la=L(B.L.upper),ra=L(B.R.upper),sw=la.distanceTo(ra),k=sw/.34;
+  const fwd=(()=>{const t=B.L.toe?L(B.L.toe).sub(L(B.L.foot)):new THREE.Vector3(0,0,1);t.y=0;return t.normalize()})(),up=new THREE.Vector3(0,1,0),side=new THREE.Vector3().crossVectors(up,fwd).normalize();
+  const pts=bodyPoints(avatar),n=pts.length/3,X=new Float32Array(n),Y=new Float32Array(n),Z=new Float32Array(n);
+  const c=pel.clone();for(let i=0;i<n;i++){const v=new THREE.Vector3(pts[i*3],pts[i*3+1],pts[i*3+2]).sub(c);X[i]=v.dot(side);Y[i]=v.dot(up)+c.y;Z[i]=v.dot(fwd)}
+  const toL=(x,y,z)=>c.clone().addScaledVector(side,x).addScaledVector(fwd,z).setY(c.y).addScaledVector(up,y-c.y);
+  const ext=(fx,fy,fz,cond,sel)=>{let best=null;for(let i=0;i<n;i++){if(!cond(X[i],Y[i],Z[i]))continue;const v=sel(X[i],Y[i],Z[i]);if(best===null||v>best)best=v}return best};
+  const yTop=neck.y,yBot=pel.y+.06*k,gap=.008*k,G=new THREE.Group();G.name='Parachute harness straps';
+  const torso=(x,y,z)=>Math.abs(x)<.2*k&&y>yBot-.1*k&&y<yTop+.12*k;
+  const outward=p=>{const q=p.clone().sub(c);const v=new THREE.Vector3(q.dot(side),0,q.dot(fwd));const o=side.clone().multiplyScalar(v.x*.3).addScaledVector(fwd,v.z).addScaledVector(up,Math.max(0,p.y-yTop+.04*k)*6);return o.normalize()};
+  for(const sgn of[-1,1]){const x0=sgn*.085*k,path=[];
+   for(let y=yTop-.28*k;y<=yTop-.01*k;y+=.02*k){const zb=ext(0,0,0,(x,yy,z)=>Math.abs(x-x0)<.02*k&&Math.abs(yy-y)<.014*k&&z<0&&torso(x,yy,z),(x,yy,z)=>-z);if(zb!==null)path.push(toL(x0,y,-zb-gap))}
+   const zf0=ext(0,0,0,(x,yy,z)=>Math.abs(x-x0)<.02*k&&Math.abs(yy-(yTop-.03*k))<.02*k&&z>0&&torso(x,yy,z),(x,yy,z)=>z)??.08*k,zb0=-(ext(0,0,0,(x,yy,z)=>Math.abs(x-x0)<.02*k&&Math.abs(yy-(yTop-.03*k))<.02*k&&z<0&&torso(x,yy,z),(x,yy,z)=>-z)??.08*k);
+   for(let z=zb0;z<=zf0;z+=.015*k){const yt=ext(0,0,0,(x,yy,zz)=>Math.abs(x-x0)<.02*k&&Math.abs(zz-z)<.012*k&&yy>yTop-.12*k&&yy<yTop+.1*k&&Math.abs(x)<.2*k,(x,yy,zz)=>yy);if(yt!==null)path.push(toL(x0,yt+gap,z))}
+   for(let y=yTop-.02*k;y>=yBot;y-=.02*k){const zf=ext(0,0,0,(x,yy,z)=>Math.abs(x-x0*(1-.25*(yTop-y)/(yTop-yBot)))<.02*k&&Math.abs(yy-y)<.014*k&&z>0&&torso(x,yy,z),(x,yy,z)=>z);if(zf!==null)path.push(toL(x0*(1-.25*(yTop-y)/(yTop-yBot)),y,zf+gap))}
+   if(path.length>4){const m=new THREE.Mesh(ribbon(path,.045*k,outward),strapMat);m.name='Shoulder strap';G.add(m)}}
+  {const yc=yTop-.2*k,path=[];for(let x=-.1*k;x<=.1*k;x+=.01*k){const zf=ext(0,0,0,(xx,yy,z)=>Math.abs(xx-x)<.012*k&&Math.abs(yy-yc)<.014*k&&z>0&&torso(xx,yy,z),(xx,yy,z)=>z);if(zf!==null)path.push(toL(x,yc,zf+gap*1.6))}
+   if(path.length>4){const m=new THREE.Mesh(ribbon(path,.03*k,()=>fwd),strapMat);m.name='Chest strap';G.add(m);const bk=new THREE.Mesh(new THREE.BoxGeometry(.05*k,.03*k,.012*k),metalMat);bk.position.copy(path[path.length>>1]).addScaledVector(fwd,.006*k);bk.lookAt(bk.position.clone().add(fwd));G.add(bk)}}
+  if(lap){const yl=pel.y+.07*k,path=[];for(let x=-.19*k;x<=.19*k;x+=.012*k){const zf=ext(0,0,0,(xx,yy,z)=>Math.abs(xx-x)<.014*k&&Math.abs(yy-yl)<.05*k&&z>-.02*k&&Math.abs(xx)<.25*k,(xx,yy,z)=>z+yy*.15);if(zf!==null){let best=null,by=yl;for(let i=0;i<n;i++){if(Math.abs(X[i]-x)<.014*k&&Math.abs(Y[i]-yl)<.05*k&&Z[i]>-.02*k){const v=Z[i]+Y[i]*.15;if(best===null||v>best){best=v;by=Y[i]}}}const zz=(best-by*.15);path.push(toL(x,by+gap,zz+gap*1.4))}}
+   if(path.length>4){const m=new THREE.Mesh(ribbon(path,.05*k,p=>fwd.clone().add(up).normalize()),strapMat);m.name='Seat belt';G.add(m);const bk=new THREE.Mesh(new THREE.BoxGeometry(.075*k,.045*k,.018*k),buckleMat);bk.position.copy(path[path.length>>1]).addScaledVector(fwd,.01*k);bk.lookAt(bk.position.clone().add(fwd));bk.name='Seat belt buckle (red)';G.add(bk)}}
+  // keep the straps on the chest bone so they move with the body
+  const bone=lap?B.pelvis:(B.spine3||B.spine2);bone.updateWorldMatrix(true,false);const bi=new THREE.Matrix4().copy(bone.matrixWorld).invert().multiply(avatar.matrixWorld);G.applyMatrix4(bi);bone.add(G);return G}
  function wearPack(){/* the canopy is fetched now, so it is already there the moment it opens (also on Skip to landing) */load('chute','skydive-parachute-v1.glb',5.4).then(h=>{chuteSrc=h}).catch(()=>{});load('pack','skydive-backpack-v1.glb',.62).then(h=>{if(!stage)return;pack=h.clone(true);pack.name='Skydive backpack (parachute)';stage.packPending=pack}).catch(e=>console.warn('backpack',e))}
- function beginFall(){
+ function beginFall(){if(stage?.lapBelt?.removeFromParent){stage.lapBelt.removeFromParent();stage.lapBelt=2}
   const door=local(1.7,FLOOR()+1.0,DOORZ);
   const fwd=new THREE.Vector3(0,0,1).applyQuaternion(craft.quaternion);
   stage={...stage,name:'fall',t:0,pos:door,vel:new THREE.Vector3(fwd.x*30,0,fwd.z*30).add(new THREE.Vector3(1,0,0).applyQuaternion(craft.quaternion).multiplyScalar(3)),craftCarry:stage.plane};
@@ -260,7 +312,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
  function finish(){
   const p=getPlayer();soundStop();
   if(chute){chute.removeFromParent();chute=null}
-  if(pack){pack.removeFromParent();pack=null}
+  if(pack){pack.removeFromParent();pack=null}if(stage?.harness?.removeFromParent)stage.harness.removeFromParent();if(stage?.lapBelt?.removeFromParent)stage.lapBelt.removeFromParent();
   if(craft){craft.removeFromParent();craft=null;pilot=null}
   if(plane?.group)plane.group.visible=true;
   globalThis.zSkyAnim=null;
@@ -347,15 +399,15 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
     p.x=S.pos.x;p.z=S.pos.z;
     if(craft){S.craftCarry.x+=Math.sin(S.craftCarry.yaw)*55*dt;S.craftCarry.z+=Math.cos(S.craftCarry.yaw)*55*dt;placeCraft(S.craftCarry);if(S.t>8){craft.removeFromParent();craft=null}}
     /* owner: the parachute is always there once it opens */if(!chute&&chuteSrc){chute=chuteSrc.clone(true);chute.name='Skydive parachute';scene.add(chute)}if(chute){if(!chute.parent)scene.add(chute);chute.visible=true;chute.traverse(o=>{if(o.isMesh){o.visible=true;o.frustumCulled=false}})}
-    if(chute){chute.position.set(S.pos.x,S.pos.y+.9,S.pos.z);chute.rotation.set(0,S.yaw||0,0);chute.rotateZ(-(S.bank||0)-(S.sway||0))}
-    if(S.pos.y<=0.02){S.landT=(S.landT||0)+dt;if(chute){chute.position.y-=dt*2.5;chute.scale.y=Math.max(.05,chute.scale.y-dt*.8)}if(S.landT>1.6)finish()}
+    if(chute&&!S.landAt){chute.position.set(S.pos.x,S.pos.y+.9,S.pos.z);chute.rotation.set(0,S.yaw||0,0);chute.rotateZ(-(S.bank||0)-(S.sway||0))}
+    if(S.pos.y<=0.02){S.landT=(S.landT||0)+dt;/* owner: on landing the canopy drifts on ahead of him and settles flat on the ground (never through him); then it and the backpack go */if(chute){if(!S.landAt){S.landAt=chute.position.clone();S.landY0=chute.position.y}const pr=Math.min(1,S.landT/1.5),e=pr*pr*(3-2*pr),yaw=S.yaw||0;chute.position.set(S.landAt.x+Math.sin(yaw)*5.5*e,S.landY0+(.15-S.landY0)*e,S.landAt.z+Math.cos(yaw)*5.5*e);chute.rotation.set(0,yaw,0);chute.rotateX(1.45*e);chute.scale.y=Math.max(.12,1-e*.88)}if(S.landT>2.4)finish()}
    }
   },
   apply(avatar,camera){
    const S=stage;if(!S)return;
    // backpack rides on the avatar's back
    if(S.packPending){const bone=(()=>{let b=null;avatar.traverse(o=>{if(!b&&o.isBone&&/spine2|spine_02|spine1|chest/i.test(o.name))b=o});return b})();if(bone){bone.add(S.packPending);pack=S.packPending;
-     const s=1/Math.max(1e-4,bone.getWorldScale(v3).x);pack.scale.setScalar(s);pack.position.set(0,-.12*s,-.2*s);pack.rotation.set(0,Math.PI,0)}S.packPending=null}
+     const s=1/Math.max(1e-4,bone.getWorldScale(v3).x);pack.scale.setScalar(s);pack.position.set(0,-.12*s,-.2*s);pack.rotation.set(0,Math.PI,0);try{S.harness?.removeFromParent();S.harness=fitHarness(avatar)}catch(e){console.warn('harness',e)}}S.packPending=null}
    if(S.name==='walk')return;   // owner: walking out to the plane is under the player's own control (only the backpack is put on)
    avatar.rotation.x=0;avatar.visible=true;
    if(S.name==='board'){
@@ -364,25 +416,27 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
    }else if(['seat','taxi','roll','climb','cruise'].includes(S.name)){
     const s=local(.98,FLOOR()-.35,3.6);avatar.position.copy(s);SEATQ.setFromAxisAngle(v3.set(0,1,0),globalThis.zSeatYaw??0);avatar.quaternion.copy(craft.getWorldQuaternion(tmpQ)).multiply(SEATQ);
     /* owner: you stay in the cabin watching out of the windows while the plane taxis, takes off and climbs out */
-    const moving=S.name==='taxi'||S.name==='roll'||S.name==='climb';S.camT=(S.camT||0)+(1/60);const cyc=moving?(S.camT%20):0;const outsideShot=moving&&cyc>13;   /* owner: every so often an outside shot of the jet moving */
-    const inside=(S.name==='seat'||S.name==='taxi'||S.name==='roll')&&!outsideShot;   /* owner: never floating - once airborne the camera always shows the jet */
+    const moving=S.name==='taxi'||S.name==='roll'||S.name==='climb'||S.name==='cruise';S.camT=(S.camT||0)+(1/60);const cyc=moving?(S.camT%20):0;const outsideShot=moving&&cyc>13;   /* owner: every so often an outside shot of the jet moving */
+    const inside=!outsideShot;/* owner: you see yourself in your seat in the plane; now and then a shot of the whole jet from outside */   /* owner: never floating - once airborne the camera always shows the jet */
     craft.visible=true;
     avatar.visible=inside;
     {const cq=craft.getWorldQuaternion(tmpQ),fw=new THREE.Vector3(0,0,1).applyQuaternion(cq),upv=new THREE.Vector3(0,1,0).applyQuaternion(cq);avatar.updateMatrixWorld(true);
      if(!avatar.userData.zSkyB||!avatar.userData.zSkyB.pelvis?.parent){avatar.userData.zSkyB=boneMap(avatar)}
      const talking=!!(S.voice&&!S.voice.paused&&!S.voice.ended),tt=performance.now()/1000;
      seatPose(avatar,avatar.userData.zSkyB,local(.98,2.2,3.6),fw,upv,local(0,FLOOR(),0).dot(upv),{t:tt,seed:.7,lookAt:talking?local(-.98,3.1,3.6):null});
+     if(!S.lapBelt&&S.name==='seat'&&S.t>.6){try{S.lapBelt=fitHarness(avatar,{lap:true})||1;if(S.harness?.parent){S.harness.removeFromParent();S.harness=fitHarness(avatar)}}catch(e){console.warn('belt',e);S.lapBelt=1}}
         const I=craft.userData.instr;if(I?.userData.bones){I.position.set(0,0,0);I.quaternion.identity();I.updateMatrixWorld(true);seatPose(I,I.userData.bones,local(-.98,2.2,3.6),fw,upv,local(0,FLOOR(),0).dot(upv),{t:tt,seed:2.1,talking,lookAt:talking?local(.98,3.1,3.6):null})}}
     // chase camera off the right wing
     {const ci=craft.getObjectByName('Executive jet cabin (inside view)'),ex=craft.userData.jet;if(ci)ci.visible=inside;if(ex)ex.visible=!inside}
     if(inside){const eye=local(.25,FLOOR()+1.72,6.05);camera.position.copy(eye);const yw=Math.PI+cabinLook.yaw,pt=-.3+cabinLook.pitch;camera.lookAt(local(.25+Math.sin(yw)*2*Math.cos(pt),FLOOR()+1.72+Math.sin(pt)*2,6.05+Math.cos(yw)*2*Math.cos(pt)))}
-    else if(outsideShot){const k=Math.floor(S.camT/20)%3,sp=[[16,3,8],[-14,1.2,-6],[6,9,-30]][k];camera.position.copy(local(...sp));camera.lookAt(local(0,3,1))}
-    else{const k=Math.floor((S.camT||0)/9)%3,sp=[[14,5.5,-20],[-16,4,-14],[10,10,14]][k];camera.position.copy(local(...sp));camera.lookAt(local(0,2.6,1))}
+    else if(outsideShot){const k=Math.floor(S.camT/20)%3,sp=[[30,6,14],[-28,4,-16],[14,16,-44]][k];camera.position.copy(local(...sp));camera.lookAt(local(0,3,1))}
+    else{const k=Math.floor((S.camT||0)/9)%3,sp=[[30,8,-34],[-32,6,-24],[22,18,30]][k];camera.position.copy(local(...sp));camera.lookAt(local(0,2.6,1))}
    }else if(S.name==='fall'||S.name==='canopy'){
     avatar.position.set(S.pos.x,S.pos.y,S.pos.z);
     const yaw=Math.atan2(S.vel?.x??0,S.vel?.z??1);avatar.rotation.set(S.name==='fall'?-1.25:0,S.name==='fall'?yaw:(S.yaw||0),S.name==='canopy'?-((S.bank||0)+(S.sway||0))*.6:0,'YXZ');
-    const cy=S.name==='fall'?S.pos.y+6:S.pos.y+3.2,cd=S.name==='fall'?7:12;
-    camera.position.set(S.pos.x-Math.sin(avatar.rotation.y)*cd,cy,S.pos.z-Math.cos(avatar.rotation.y)*cd);camera.lookAt(S.pos.x,S.pos.y+(S.name==='fall'?0:3.2),S.pos.z);
+    if(S.name==='canopy'){S.pull=(S.pull||0)+(((S.manual?steerInput():0)||0)-(S.pull||0))*Math.min(1,dt*6);try{const hs=canopyArms(avatar,S.pull);/* the risers end in his hands */if(hs&&hs.L&&hs.R&&chute&&!S.landAt){const hy=Math.max(hs.L.y,hs.R.y);chute.position.y=hy-.03}}catch(e){}}
+    const cy=S.name==='fall'?S.pos.y+6:S.pos.y+3.4,cd=S.name==='fall'?7:12;
+    camera.position.set(S.pos.x-Math.sin(avatar.rotation.y)*cd,cy,S.pos.z-Math.cos(avatar.rotation.y)*cd);camera.lookAt(S.pos.x,S.pos.y+(S.name==='fall'?0:3.6),S.pos.z);
    }
    avatar.updateMatrixWorld(true);
   },

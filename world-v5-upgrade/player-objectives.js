@@ -1,4 +1,4 @@
-import {createObjectiveStore} from './objective-store.js?v=20261211-objective-redo';
+import {createObjectiveStore} from './objective-store.js?v=20261216-dave';
 
 export function renderPlayerObjectives(panel, {onClose, store = createObjectiveStore()}) {
   const document = panel.ownerDocument;

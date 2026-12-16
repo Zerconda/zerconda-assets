@@ -11,7 +11,22 @@ function browserStorage() {
   }
 }
 
+// owner: objectives every player starts with (added once; they can be completed or removed like any other)
+const BUILT_IN = [
+  {id: 'builtin-skydive-dave', text: 'See skydive instructor Dave at the Airport', assignedAt: '2026-12-16T00:00:00.000Z'},
+];
+
 export function createObjectiveStore({storage = browserStorage(), isAdmin = () => false} = {}) {
+  try {
+    for (const entry of BUILT_IN) {
+      const seeded = 'zerconda-objectives-v2:seeded:' + entry.id;
+      if (storage && !storage.getItem(seeded)) {
+        storage.setItem(assignmentsPrefix + entry.id, JSON.stringify(entry));
+        storage.setItem(seeded, '1');
+      }
+    }
+  } catch {}
+
   function read(key) {
     try {
       const entry = JSON.parse(storage?.getItem(key) ?? 'null');

@@ -51,6 +51,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
    upper:f(new RegExp('^'+s+'_upperarm$'),new RegExp('^'+S+'arm$'),new RegExp('^upperarm_'+s+'$')),fore:f(new RegExp('^'+s+'_forearm$'),new RegExp('^'+S+'forearm$'),new RegExp('^lowerarm_'+s+'$')),hand:f(new RegExp('^'+s+'_hand$'),new RegExp('^'+S+'hand$'),new RegExp('^hand_'+s+'$'))});
   return {pelvis:f(/^pelvis$/,/^hips$/,/pelvis|hips/),spine1:f(/^spine_01$/,/^spine$/,/^spine1$/),spine2:f(/^spine_02$/,/^spine1$/,/^spine2$/),spine3:f(/^spine_03$/,/^spine2$/,/^chest$/),neck:f(/^neck$/,/^neck_01$/,/neck/),head:f(/^head$/,/head$/),jaw:f(/^zjaw$/),L:side('l','left'),R:side('r','right')}}
  // sat properly: hips on the cushion, thighs along the seat, shins down, feet flat, hands on the thighs
+ let poseHook=null;
  function hangLegs(avatar){/* standing legs (not the seat pose) under the canopy and in free fall */
   const B=boneMap(avatar);avatar.updateMatrixWorld(true);const q=avatar.getWorldQuaternion(new THREE.Quaternion()),up=new THREE.Vector3(0,1,0).applyQuaternion(q),fwd=new THREE.Vector3(0,0,1).applyQuaternion(q),down=up.clone().negate();
   for(const k of['L','R']){const b=B[k];if(!b.thigh||!b.calf||!b.foot)continue;aim(b.thigh,b.calf,down.clone().addScaledVector(fwd,.12));aim(b.calf,b.foot,down.clone().addScaledVector(fwd,-.06));if(b.toe)aim(b.foot,b.toe,fwd.clone().addScaledVector(down,.5))}
@@ -409,6 +410,8 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
    }
   },
   apply(avatar,camera){
+   poseHook=null;/* owner: canopy/fall pose is laid on just before the frame is drawn, after the game's own animation */
+   {let rs=scene;while(rs.parent)rs=rs.parent;if(!rs.userData.zSkyPoseHook){rs.userData.zSkyPoseHook=1;const prev=rs.onBeforeRender;rs.onBeforeRender=function(...a){prev?.apply(this,a);poseHook?.()}}}
    const S=stage;if(!S)return;
    // backpack rides on the avatar's back
    if(S.packPending){const bone=(()=>{let b=null;avatar.traverse(o=>{if(!b&&o.isBone&&/spine2|spine_02|spine1|chest/i.test(o.name))b=o});return b})();if(bone){bone.add(S.packPending);pack=S.packPending;
@@ -441,8 +444,8 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
     const yaw=Math.atan2(S.vel?.x??0,S.vel?.z??1);avatar.rotation.set(S.name==='fall'?-1.25:0,S.name==='fall'?yaw:(S.yaw||0),S.name==='canopy'?-((S.bank||0)+(S.sway||0))*.6:0,'YXZ');
     if(S.name==='canopy'){
      /* runs after the game's own animation each frame, so the pose sticks: legs hanging straight, hands up on the toggles */
-     if(globalThis.zSkyAnim)globalThis.zSkyAnim.post=()=>{try{if(stage!==S)return;hangLegs(avatar);const hs=canopyArms(avatar,S.pull);/* the risers end in his hands */if(hs&&hs.L&&hs.R&&chute&&!S.landAt){chute.position.y=Math.max(hs.L.y,hs.R.y)-.03;chute.updateMatrixWorld(true)}}catch(e){console.warn('canopy pose',e)}}}
-    else if(S.name==='fall'&&globalThis.zSkyAnim)globalThis.zSkyAnim.post=()=>{try{if(stage===S)hangLegs(avatar)}catch(e){}};
+     poseHook=()=>{try{if(stage!==S)return;hangLegs(avatar);const hs=canopyArms(avatar,S.pull);/* the risers end in his hands */if(hs&&hs.L&&hs.R&&chute&&!S.landAt){chute.position.y=Math.max(hs.L.y,hs.R.y)-.03;chute.updateMatrixWorld(true)}avatar.updateMatrixWorld(true)}catch(e){console.warn('canopy pose',e)}}}
+    else if(S.name==='fall')poseHook=()=>{try{if(stage===S){hangLegs(avatar);avatar.updateMatrixWorld(true)}}catch(e){}};
     const cy=S.name==='fall'?S.pos.y+6:S.pos.y+3.4,cd=S.name==='fall'?7:12;
     camera.position.set(S.pos.x-Math.sin(avatar.rotation.y)*cd,cy,S.pos.z-Math.cos(avatar.rotation.y)*cd);camera.lookAt(S.pos.x,S.pos.y+(S.name==='fall'?0:3.6),S.pos.z);
    }

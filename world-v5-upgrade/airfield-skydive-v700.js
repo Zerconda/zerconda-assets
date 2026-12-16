@@ -167,17 +167,21 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
  /* owner: engine sound (turbofan start-up, then a steady roar) and the cabin take-off announcement */
  const SND='https://zerconda.github.io/zerconda-assets/world-v5-upgrade/assets/';
  const mk=(f,v,loop=false)=>{const a=new Audio(SND+f);a.preload='auto';a.loop=loop;a.volume=v;return a};
- let eStart=null,eLoop=null,ann=null,wind=null;
+ let eStart=null,eLoop=null,ann=null,wind=null,eArrive=null;
  /* owner: steer the canopy left/right (A/D, arrow keys, or controller stick) */
  const steerKeys={l:false,r:false};
  addEventListener('keydown',e=>{if(e.code==='KeyA'||e.code==='ArrowLeft')steerKeys.l=true;if(e.code==='KeyD'||e.code==='ArrowRight')steerKeys.r=true});
  addEventListener('keyup',e=>{if(e.code==='KeyA'||e.code==='ArrowLeft')steerKeys.l=false;if(e.code==='KeyD'||e.code==='ArrowRight')steerKeys.r=false});
  const steerInput=()=>{let v=(steerKeys.r?1:0)-(steerKeys.l?1:0);if(!v&&typeof steerMouse!=='undefined'&&steerMouse.on&&Math.abs(steerMouse.x)>.12)v=Math.max(-1,Math.min(1,steerMouse.x*1.6));try{for(const g of navigator.getGamepads?.()||[]){if(g&&Math.abs(g.axes[0])>.2)v=g.axes[0]}}catch{}return Math.max(-1,Math.min(1,v))};
  const play=a=>{try{a.currentTime=0;a.play().catch(()=>{})}catch{}};
- function soundStop(){for(const a of[eStart,eLoop,ann,wind])if(a){try{a.pause()}catch{}}}
+ function soundStop(){for(const a of[eStart,eLoop,ann,wind,eArrive])if(a){try{a.pause()}catch{}}}
  function soundUpdate(S,dt){
   if(!eStart){eStart=mk('skydive-engine-start-v2.mp3',.5);eLoop=mk('skydive-engine-loop-v2.mp3',0,true);ann=mk('skydive-takeoff-announce-v1.mp3',.9)}
   const n=S.name;
+  {/* owner: you hear the jet's engines as it pulls up to you, then idling while you board */if(!eArrive)eArrive=mk('jet-engine-outside-v1.mp3',0,true);
+   const taxiIn=n==='walk'&&(S.taxied||0)<(S.taxiLen||1),idle=(n==='walk'&&!taxiIn)||n==='board'||(n==='seat'&&S.t<3);const wa=taxiIn?.7:idle?.35:0;
+   if(wa>0&&eArrive.paused)play(eArrive);eArrive.volume=Math.max(0,Math.min(1,eArrive.volume+(wa-eArrive.volume)*Math.min(1,dt*1.5)));if(wa===0&&eArrive.volume<.02&&!eArrive.paused)eArrive.pause();
+   try{eArrive.preservesPitch=false;eArrive.playbackRate+=((taxiIn?1.06:.94)-eArrive.playbackRate)*Math.min(1,dt)}catch{}}
   if(n==='seat'&&!S.talked){S.talked=1;if(!S.voice)S.voice=mk('skydive-instructor-v1.mp3',1);play(S.voice)}
   if(n==='seat'&&!S.engStarted&&S.t>2){S.engStarted=1;eStart.volume=.32;play(eStart)}
   const want=n==='seat'?(S.t>8?.4:0):n==='taxi'?.42:n==='roll'?.75:n==='climb'?.68:n==='cruise'?.5:0;
@@ -301,7 +305,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
      else{S.plane.pitch=0;if(S.t>2.5&&!S.ready){S.ready=true}if(S.ready){const ot=overTown();if(ot!==S.wasOver){S.wasOver=ot;onMessage(ot?'Green light · Jump when you are ready':'Outside the walls · Wait until we are back over town')}}}
     }
     placeCraft(S.plane);
-    {const parked=(S.name==='walk'&&S.taxied>=S.taxiLen)||S.name==='board'||(S.name==='seat'&&S.t<4);S.doorOpen=Math.max(0,Math.min(1,(S.doorOpen||0)+(parked?dt*.5:-dt*.6)));const dr=craft.userData.door;if(dr)dr.rotation.y=-2.75*(S.doorOpen*S.doorOpen*(3-2*S.doorOpen))}
+    {const parked=(S.name==='walk'&&S.taxied>=S.taxiLen)||S.name==='board'||(S.name==='seat'&&S.t<4);S.doorOpen=Math.max(0,Math.min(1,(S.doorOpen||0)+(parked?dt*.5:-dt*.6)));const dr=craft.userData.door;if(dr){dr.rotation.y=-2.75*(S.doorOpen*S.doorOpen*(3-2*S.doorOpen));dr.visible=S.doorOpen<.97/* owner: once it is open there is no door, just the opening */}}
     {const w=craft.userData.wheels,lp=S.lastPos;if(w&&lp&&(S.plane.y||0)<.5){const dx=S.plane.x-lp.x,dz=S.plane.z-lp.z,d=dx*Math.sin(S.plane.yaw)+dz*Math.cos(S.plane.yaw);for(const wh of w)wh.rotation.z+=d/((wh.name==='wheel_nose'?.024:.031)*14)}S.lastPos={x:S.plane.x,z:S.plane.z}}
    }
    // ---- passenger ----

@@ -234,7 +234,7 @@ function fitNeck(mesh, head) {
   w.addScaledVector(head.side, (nx - x) * blend).addScaledVector(head.front, (nz - z) * blend);
   w.applyMatrix4(Mi); pos.setXYZ(i, w.x, w.y, w.z);
  }
- pos.needsUpdate = true; g.computeVertexNormals();
+ pos.needsUpdate = true;   // the scan keeps its own smooth shading; only the neck's shading is matched to the body (bodyUvs)
 }
 function markHeights(mesh, head) {
  const g = mesh.geometry, pos = g.attributes.position, v = new Vector3(), a = new Float32Array(pos.count);

@@ -7,8 +7,8 @@ import {attachScan, removeScanHair, removeScanBeard, recolorScan, SCAN_HAIR_STYL
 import {attachScanHead, removeScanHead, recolorScanHead, rehideScanHeadParts} from "./scan-head.js?v=20261215-head24";
 import {buildSharedCurls, removeSharedCurls, CURLS_MESH, HAIR_CUT_STYLES} from "./avatar-curls.js?v=20261215-cuts26";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v151";
-export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v151";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v152";
+export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v152";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -224,7 +224,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v151", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v152", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });

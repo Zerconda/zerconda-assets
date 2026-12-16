@@ -422,6 +422,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
     avatar.position.set(S.avatar.x,S.avatar.y,S.avatar.z);avatar.rotation.y=S.avatar.yaw;
     camera.position.set(S.avatar.x-Math.sin(S.avatar.yaw)*5.2,S.avatar.y+2.6,S.avatar.z-Math.cos(S.avatar.yaw)*5.2);camera.lookAt(S.avatar.x,S.avatar.y+1.3,S.avatar.z);
    }else if(['seat','taxi','roll','climb','cruise'].includes(S.name)){
+    if(pack)pack.visible=false;/* owner: seated, the pack would poke through the seat back - only the straps show */
     const s=local(.98,FLOOR()-.35,3.6);avatar.position.copy(s);SEATQ.setFromAxisAngle(v3.set(0,1,0),globalThis.zSeatYaw??0);avatar.quaternion.copy(craft.getWorldQuaternion(tmpQ)).multiply(SEATQ);
     /* owner: you stay in the cabin watching out of the windows while the plane taxis, takes off and climbs out */
     const moving=S.name==='taxi'||S.name==='roll'||S.name==='climb'||S.name==='cruise';S.camT=(S.camT||0)+(1/60);const cyc=moving?(S.camT%20):0;const outsideShot=moving&&cyc>13;   /* owner: every so often an outside shot of the jet moving */
@@ -440,6 +441,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
     else if(outsideShot){const k=Math.floor(S.camT/20)%3,sp=[[30,6,14],[-28,4,-16],[14,16,-44]][k];camera.position.copy(local(...sp));camera.lookAt(local(0,3,1))}
     else{const k=Math.floor((S.camT||0)/9)%3,sp=[[30,8,-34],[-32,6,-24],[22,18,30]][k];camera.position.copy(local(...sp));camera.lookAt(local(0,2.6,1))}
    }else if(S.name==='fall'||S.name==='canopy'){
+    if(pack)pack.visible=true;
     avatar.position.set(S.pos.x,S.pos.y,S.pos.z);
     const yaw=Math.atan2(S.vel?.x??0,S.vel?.z??1);avatar.rotation.set(S.name==='fall'?-1.25:0,S.name==='fall'?yaw:(S.yaw||0),S.name==='canopy'?-((S.bank||0)+(S.sway||0))*.6:0,'YXZ');
     if(S.name==='canopy'){

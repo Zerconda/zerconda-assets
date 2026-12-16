@@ -9,8 +9,8 @@ function row(start,z,stallCount,stopSide,accessibleBay){
 export const airfieldParkingRows=[
  row(driveWestEdge,-350.5,18,-1),
  row(entranceLaneEdge,-337.85,9,1,0),
- {x:-75.17,z:-324.55,width:18.9,length:5.55,stallCount:7,stopSide:1,turned:true},
- {x:-69.42,z:-324.55,width:18.9,length:5.55,stallCount:7,stopSide:-1,turned:true},
+ // owner: one line of spaces across the plaza, right at the front edge by the entrance lane
+ {x:entranceLaneEdge+2.775,z:-324.55,width:18.9,length:5.55,stallCount:7,stopSide:1,turned:true},
 ];
 
 export function addAirfieldParking(THREE,parent,{asphalt,paving,merge,placePost=null}){

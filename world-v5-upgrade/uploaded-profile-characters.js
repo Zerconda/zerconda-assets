@@ -22,6 +22,15 @@ export const uploadedProfileCharacters = [
  ...(name === "beige-knit" && {portraitAsset:"./assets/profile-scan-beige-knit-standing.glb?v=20261205-collar"}),
 }));
 
+// owner: complete characters (body, face, hair and clothes in one rigged GLB), no customization
+uploadedProfileCharacters.push({
+ id: "profile-char-white-tee", label: "White Tee", option: "Male Option 16", complete: true,
+ asset: "./assets/profile-char-white-tee-v2.glb",
+ source: "https://www.meshy.ai/posts/standing-man-in-casual-clothes-01a1ef20-9181-771a-a3d3-59a749515bc4",
+ credit: {author: "Meshy community", license: "Meshy", licenseUrl: "https://www.meshy.ai"},
+ adaptation: " · rig repaired for Zerconda",
+});
+
 export function uploadedProfileCharacter(id) {
  return uploadedProfileCharacters.find(character => character.id === id);
 }
@@ -44,8 +53,8 @@ export function initializeUploadedLook(appearance) {
 }
 
 export function uploadedPlayerClips(asset) {
- const clips = ["idle", "walk", "run", "dance"].map(name =>
-  asset?.animations?.find(clip => clip.name === name && clip.tracks.length));
+ const find = name => asset?.animations?.find(clip => clip.name === name && clip.tracks.length);
+ const clips = ["idle", "walk", "run", "dance"].map(name => find(name) || (name === "dance" ? find("idle") : null));   // no dance clip yet: stands idle
  if (clips.some(clip => !clip)) throw new Error("The character is missing a movement animation.");
  return clips;
 }

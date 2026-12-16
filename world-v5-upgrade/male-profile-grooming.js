@@ -12,7 +12,7 @@ import {optionFourFaceColor,optionFourFaceNormal,optionFourEyeColor} from "./mal
 import {optionFiveGrooming} from "./male-option-five-grooming.js";
 import {optionFiveScanSurface,optionFiveScanNormal,optionFiveIris,optionFiveJawLight} from "./male-option-five-face.js";
 import {makeOptionFiveHeadReference} from "./male-option-five-reconstructed-face.js";
-import {avatarBaseModel} from "./avatar-presets.js?v=20261208-v167";
+import {avatarBaseModel} from "./avatar-presets.js?v=20261208-v168";
 
 // Mouth center and measured scale from each avatar's unposed face.
 // Map the cheeks, mouth and chin into the coordinates used by the groom.

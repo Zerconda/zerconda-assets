@@ -101,17 +101,17 @@ export function createAirfieldReception(root,{getPlayer,register,startJump,canTa
  dialog.addEventListener('close',()=>audio.pause());
  function close(){dialog.close()}
  function ask(){show('How can I help you?',[
-  ['Can you fly me out of Zerconda?',outbound],['What options do I have?',options],['Close',close],
+  ['Can you fly me out of Zerconda?',outbound],['I’d like to skydive',options],['Close',close],
  ],'greeting')}
  function outbound(){
   show('She laughs. “No, there’s nowhere safe for us to fly right now. We need to make contact with other parts of the world first. Our military is working on it.”',[
-   ['What options do I have?',options],['Close',close],
+   ['I’d like to skydive',options],['Close',close],
   ],'outbound');
  }
  function options(){
-  show('You can skydive! We’ll take you up, and you can make your way down by parachute. It’s a lot of fun. We’ve only had one or two deaths. Would you like to skydive?',[
+  show('We’ll take you up, and you can make your way down by parachute. It’s a lot of fun. We’ve only had one or two deaths. Would you like to skydive?',[
    ['Yes',()=>{if(startJump())close()}],['No',close],
-  ],'skydive');
+  ],'skydive2');
  }
  function open(){
   if(button.style.display==='none'||dialog.open||!canTalk())return;

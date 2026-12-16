@@ -5,10 +5,11 @@
 import {CanvasTexture, Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
 import {attachScan, removeScanHair, removeScanBeard, recolorScan, SCAN_HAIR_STYLES} from "./scan-hair.js?v=20261215-shell8";
 import {attachScanHead, removeScanHead, recolorScanHead, rehideScanHeadParts} from "./scan-head.js?v=20261215-head25";
+import {attachHairFit, removeHairFit, recolorHairFit, attachBeardFit, removeBeardFit} from "./scan-hairfit.js?v=20261215-fit7";
 import {buildSharedCurls, removeSharedCurls, CURLS_MESH, HAIR_CUT_STYLES} from "./avatar-curls.js?v=20261215-cuts26";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v156";
-export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v156";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v157";
+export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v157";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -224,7 +225,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v156", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v157", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
@@ -379,7 +380,8 @@ export function applySharedAvatarLook(root, id, {skin, eyes, facialHair, hairCol
  const style = facialHair ?? entry.facialHair;
  // owner: goatees are the real scanned goatee (moustache + boxed chin), fitted to this face
  const beardKey = entry.female ? null : style === "goatee" || style === "mustache-goatee" ? "goatee" : style === "mustache" ? "mustache" : null;
- if (beardKey && !root.userData.zScanHead) attachScan(root, beardKey, hairColor || entry.hairColor || "#1b1410").catch(e => console.warn("scan goatee", e)); else removeScanBeard(root);
+ /* owner: the goatee is the owner's scanned goatee, fitted on this face with the lips kept clear */
+ if (beardKey === "goatee") { removeScanBeard(root); attachBeardFit(root, "goatee", hairColor || null).catch(e => console.warn("goatee", e)); } else { removeBeardFit(root); if (beardKey && !root.userData.zScanHead) attachScan(root, beardKey, hairColor || entry.hairColor || "#1b1410").catch(e => console.warn("scan moustache", e)); else removeScanBeard(root); }
  const strands = new Set((STRANDS[style] ?? []).map(name => "zm_strands_" + name));
  // Geometry brows (Mindfront Eyebrows 01, CC0); the strand brow is the fallback.
  const browMesh = entry.female ? "zf_brows_" + (FEMALE_BROWS[id] ?? "02") : "zm_brows_" + (BROW_SHAPES[id] ?? "08");
@@ -578,7 +580,7 @@ export function applySharedAvatarHair(root, hair = {}) {
  } else {
   // always clear: a copied avatar can carry the hair meshes without the state that made them
   root.userData.zmCurls = null;
-  removeSharedCurls(root); removeScanHair(root); removeScanHead(root);   // a painted style: the character's own head again
+  removeSharedCurls(root); removeScanHair(root); removeScanHead(root); removeHairFit(root);   // a painted style: the character's own head again
   removeScanHair(root);
  }
  root.traverse(mesh => {
@@ -608,16 +610,18 @@ function updateCurls(root) {
  const cutStyle = state.style === "fade" ? ((root.userData.zmSkinLum ?? .6) >= .22 ? "fadeLight" : "fadeDark") : state.style;   // linear luminance: Fair .53, Light .38, Medium .27 | Tan .17, Brown .08, Deep .03
  const key = `${root.userData.sharedAvatar}|${state.orig ? 'orig' : state.color}|${cutStyle}`;
  let present = false;
- root.traverse(mesh => { if (mesh.name === CURLS_MESH || (mesh.name === "zm_scan_hair" && mesh.userData.scanKey === cutStyle)) present = true; });
+ const fitted = cutStyle === "fadeLight";   // owner: only the light fade is on the new fitted hair for now; the other cuts stay as they were
+ root.traverse(mesh => { if (mesh.name === CURLS_MESH || (fitted ? mesh.name === "zm_hairfit" && mesh.userData.hairFitKey === cutStyle : mesh.name === "zm_scan_hair" && mesh.userData.scanKey === cutStyle)) present = true; });
  if (SCAN_HAIR_STYLES.has(cutStyle) && state.key === key && root.userData.zScanPending) return;
  if (present && state.key === key) return;
  try {
   if (SCAN_HAIR_STYLES.has(cutStyle)) {
    // owner: the character keeps its own face; the hair comes from the owner's scanned models
-   removeSharedCurls(root); removeScanHead(root);
+   removeSharedCurls(root); removeScanHead(root); removeScanHair(root);
    state.key = key;
-   attachScan(root, cutStyle, state.color).then(ok => { if (!ok) { state.key = null; } }).catch(e => { state.key = null; console.warn("scan hair", e); });
-  } else { removeScanHead(root); removeScanHair(root); if (buildSharedCurls(root, mask, {color: state.color, style: cutStyle})) state.key = key; }
+   if (!fitted) { removeHairFit(root); attachScan(root, cutStyle, state.color).then(ok => { if (!ok) { state.key = null; } }).catch(e => { state.key = null; console.warn("scan hair", e); }); return; }
+   attachHairFit(root, cutStyle, state.orig ? null : state.color).then(ok => { if (!ok) { state.key = null; } }).catch(e => { state.key = null; console.warn("scan hair", e); });
+  } else { removeScanHead(root); removeScanHair(root); removeHairFit(root); if (buildSharedCurls(root, mask, {color: state.color, style: cutStyle})) state.key = key; }
  } catch (error) { console.warn("Curls could not be built", error); }
 }
 

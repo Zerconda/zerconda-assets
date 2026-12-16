@@ -32,7 +32,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
 
  /* ---------- owner's Challenger 350 (its own geometry and texture; door and wheels split out so they move) ---------- */
  const DOORZ=-2.5+14*.535, SILL=4.15-14*.154;   // the jet's own passenger door, in the plane's frame
- let jetSrc=null;const jetReady=loader.loadAsync(ASSET('challenger-350-v8.glb')).then(g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const m=o.material;if(!m.userData.zIn){m.userData.zIn=1;if(m.map)m.map.anisotropy=16;m.roughness=.7;m.metalness=0;/* owner: no glints/sparkle on the paint *//* owner: sharp up close and at angles */m.side=THREE.DoubleSide;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n if(!gl_FrontFacing) diffuseColor.rgb*=.92;/* owner: inside of the open doorway matches the plane, no black box */')};m.customProgramCacheKey=()=>'zJetInside2';m.needsUpdate=true}}});jetSrc=g.scene;return g.scene}).catch(e=>{console.warn('jet',e);return null});
+ let jetSrc=null;const jetReady=loader.loadAsync(ASSET('challenger-350-v9.glb')).then(g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const m=o.material;if(!m.userData.zIn){m.userData.zIn=1;if(m.map)m.map.anisotropy=16;m.roughness=.7;m.metalness=0;/* owner: no glints/sparkle on the paint *//* owner: sharp up close and at angles */m.side=THREE.DoubleSide;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n if(!gl_FrontFacing) diffuseColor.rgb*=.92;/* owner: inside of the open doorway matches the plane, no black box */')};m.customProgramCacheKey=()=>'zJetInside2';m.needsUpdate=true}}});jetSrc=g.scene;return g.scene}).catch(e=>{console.warn('jet',e);return null});
  function addJet(g){return jetReady.then(src=>{if(!src||!g.parent)return;g.traverse(o=>{if(o!==g&&(o.name==='Challenger 350'||/challenger-350/.test(o.name))){o.visible=false;o.name='Challenger 350 (parked copy)'}});const j=src.clone(true);j.name='Challenger 350 (skydive)';g.userData.jet=j;j.position.set(0,4.15,-2.5);j.rotation.y=Math.PI/2;j.scale.setScalar(14);g.add(j);g.userData.door=j.getObjectByName('door');if(g.userData.door)g.userData.door.scale.multiplyScalar(1.07);/* owner: closed door fills the whole opening - no dark gap */{/* the open doorway shows the dark cabin behind it *//* owner: no box in the doorway */}g.userData.wheels=['wheel_nose','wheel_main_l','wheel_main_r'].map(n=>j.getObjectByName(n)).filter(Boolean)})}
  // the portable stairway stands on the apron by itself; the plane pulls up to it
  const stopPose=new THREE.Object3D();
@@ -75,7 +75,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
   return hands}
  function seatPose(root,B,seat,fwd,up,floorY,life){
   if(!B?.pelvis)return;root.updateWorldMatrix(true,true);
-  const want=seat.clone().addScaledVector(fwd,-.06),pel=B.pelvis.getWorldPosition(new THREE.Vector3());want.addScaledVector(up,(floorY+.66)-want.dot(up));/* owner: down on the leather cushion (0.45 m) and back in the seat */
+  const want=seat.clone().addScaledVector(fwd,-.06),pel=B.pelvis.getWorldPosition(new THREE.Vector3());let lbE=.46;{const b=B.L;if(b?.calf&&b?.foot)lbE=b.calf.getWorldPosition(new THREE.Vector3()).distanceTo(b.foot.getWorldPosition(new THREE.Vector3()))}want.addScaledVector(up,Math.max(floorY+.53,floorY+.085+lbE+.04)-want.dot(up));/* owner: hips on the cushion so the thighs lie flat on it *//* owner: down on the leather cushion (0.45 m) and back in the seat */
   const d=want.sub(pel);if(root.parent){const a=root.parent.worldToLocal(root.getWorldPosition(new THREE.Vector3()).add(d));root.position.copy(a)}else root.position.add(d);root.updateWorldMatrix(true,true);
   const down=up.clone().negate(),side=new THREE.Vector3().crossVectors(up,fwd).normalize();
   // upright back against the seat
@@ -83,15 +83,13 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
   for(const k of['L','R']){const b=B[k];if(!b.thigh||!b.calf||!b.foot)continue;
    const H=b.thigh.getWorldPosition(new THREE.Vector3()),K0=b.calf.getWorldPosition(new THREE.Vector3()),F0=b.foot.getWorldPosition(new THREE.Vector3());
    const la=H.distanceTo(K0),lb=K0.distanceTo(F0);
-   // ankle: in front of the seat, just above the floor (ankle height), a little apart
+   // owner: thighs flat along the cushion, knees just past its front edge, shins straight down, feet flat on the floor
    const lat=H.clone().sub(root.getWorldPosition(new THREE.Vector3())).dot(side);
-   const T=H.clone().addScaledVector(fwd,Math.min(.6,(la+lb)*.66)).addScaledVector(side,lat*.25);/* owner: feet on the floor in front of the seat, knees over the cushion edge */T.addScaledVector(up,(floorY+.085)-T.dot(up));
-   const HT=T.clone().sub(H);let dd=HT.length();dd=Math.min(dd,la+lb-1e-3);HT.normalize();
-   const ca=Math.max(-1,Math.min(1,(la*la+dd*dd-lb*lb)/(2*la*dd))),sa=Math.sqrt(1-ca*ca);
-   const bend=up.clone().addScaledVector(fwd,.6);bend.addScaledVector(HT,-bend.dot(HT)).normalize();
-   const Kn=H.clone().addScaledVector(HT,la*ca).addScaledVector(bend,la*sa);
+   const drop=Math.max(0,Math.min(.45*la,H.dot(up)-(floorY+.085+lb)));
+   const Kn=H.clone().addScaledVector(fwd,Math.sqrt(Math.max(0,la*la-drop*drop))).addScaledVector(down,drop).addScaledVector(side,lat*.12);
    aim(b.thigh,b.calf,Kn.clone().sub(H));
-   aim(b.calf,b.foot,T.clone().sub(b.calf.getWorldPosition(new THREE.Vector3())));
+   const kw=b.calf.getWorldPosition(new THREE.Vector3());const T=kw.clone().addScaledVector(fwd,.04);T.addScaledVector(up,(floorY+.085)-T.dot(up));
+   aim(b.calf,b.foot,T.clone().sub(kw));
    if(b.toe)aim(b.foot,b.toe,fwd.clone().addScaledVector(down,.05));
    if(b.upper&&b.fore&&b.hand){/* owner: relaxed - upper arms hang by the body, hands rest on the thighs */
     const sh=b.upper.getWorldPosition(new THREE.Vector3()),la=sh.distanceTo(b.fore.getWorldPosition(new THREE.Vector3())),sgn=Math.sign(sh.clone().sub(seat).dot(side))||1;

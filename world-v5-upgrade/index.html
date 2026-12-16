@@ -72,7 +72,7 @@ addEventListener('zerconda-playable',()=>window.zercondaBooting=false,{once:true
  }catch{}
 })();
 </script><script>document.documentElement.classList.add("zl-loading");addEventListener("zerconda-playable",()=>document.documentElement.classList.remove("zl-loading"));</script><script>/* owner request: arrow keys must drive - a dropdown lets go of the keyboard once a choice is made */addEventListener("change",e=>{if(e.target&&e.target.tagName==="SELECT")setTimeout(()=>e.target.blur(),0)},!0);</script><script type="module" src="./site-analytics.js?v=525"></script>
-</head><body>
+<link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="../favicon-192.png"><link rel="apple-touch-icon" href="../apple-touch-icon.png"></head><body>
 <div id="zl-intro" aria-hidden="true"><img src="./assets/zerconda-intro-v2.webp" alt="" fetchpriority="high" decoding="async"></div><div id="boot-status" role="status" aria-live="polite"><div id="mobile-loading-brand">ZERCONDA<span>THE VIRTUAL WORLD</span></div><img id="loading-shot" hidden data-src="./assets/loading-zerconda-v223.webp" alt="Zerconda — The Virtual World" fetchpriority="high" decoding="async"><div class="loading-card zl-card"><p id="boot-message">Loading your world…</p><p id="boot-stage" style="font:600 16px/1.4 system-ui;color:#e1f0f2;margin:10px 0">v767 · Starting</p><div class="zl-bar"><i></i><b>0%</b></div><button id="retry-world" hidden>Retry loading</button><button id="low-graphics" type="button" hidden>Use reduced graphics</button><details id="boot-details" hidden><summary>Loading details</summary><pre id="startup-error-details"></pre></details><div class="loading-bar" aria-hidden="true"></div></div></div>
 <script>
 if(document.documentElement.dataset.zercondaMode==='full'&&document.documentElement.dataset.zercondaMobile!=='true'){
@@ -142,12 +142,12 @@ async function loadTown(){
  if(document.documentElement.dataset.zercondaMode==='plaza'){
   window.zercondaBootGraphics('reduced (mobile plaza)');
   window.zercondaBootStage('Opening the mobile plaza');
-  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261208-v159');
+  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261208-v160');
   startMobilePlaza();
   return;
  }
  window.zercondaBootStage('Loading game and graphics modules');
- const world=await import('./world-runtime-v767.js?v=20261208-v159');
+ const world=await import('./world-runtime-v767.js?v=20261208-v160');
  world.startWorld();
  document.getElementById('boot-message').textContent='Preparing your character…';
  await world.initialReady;

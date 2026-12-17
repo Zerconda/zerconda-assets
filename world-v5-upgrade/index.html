@@ -108,7 +108,7 @@ if(document.documentElement.dataset.zercondaMode==='full'&&document.documentElem
  const prevStage=window.zercondaBootStage;window.zercondaBootStage=t=>{setStagePct(t);prevStage(t);};
  addEventListener('zerconda-playable',()=>{painted=true;target=shown=100;barFill.style.width='100%';barPct.textContent='100%';fadeIntro();clearInterval(timer);panel.classList.add('zl-out');setTimeout(()=>{clearInterval(pctTimer);panel.hidden=true;},650);});
  const fail=text=>{if(painted&&!/Graphics memory was lost/.test(text))return;painted=false;failed=true;panel.hidden=false;panel.classList.remove('zl-out');retry.hidden=false;message.textContent='Loading could not finish. Please retry.';document.getElementById('boot-details').hidden=false;details.textContent=stage.textContent+'\n'+text;};
- addEventListener('zerconda-load-failed',e=>fail(String(e.detail)));addEventListener('error',e=>{if(e.message)fail(e.message);});addEventListener('unhandledrejection',e=>fail(e.reason?.message||String(e.reason)));
+ addEventListener('zerconda-load-failed',e=>fail(String(e.detail)));/* owner: a stray error (one asset or request) no longer stops the load - loading keeps going; the retry box only shows if loading truly stalls */let zlErr='',zlLastPct=-1,zlStill=0;const zlNote=t=>{zlErr=t;try{console.warn('ZERCONDA load warning:',t)}catch{}};addEventListener('error',e=>{if(e.message)zlNote(e.message);});addEventListener('unhandledrejection',e=>zlNote(e.reason?.message||String(e.reason)));const zlWatch=setInterval(()=>{if(painted||failed){clearInterval(zlWatch);return}const p=Math.floor(shown);if(p!==zlLastPct){zlLastPct=p;zlStill=0;return}if(++zlStill>=18&&zlErr){clearInterval(zlWatch);fail(zlErr)}},5000);
 
 
 })();
@@ -146,12 +146,12 @@ async function loadTown(){
  if(document.documentElement.dataset.zercondaMode==='plaza'){
   window.zercondaBootGraphics('reduced (mobile plaza)');
   window.zercondaBootStage('Opening the mobile plaza');
-  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261208-v182');
+  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261208-v183');
   startMobilePlaza();
   return;
  }
  window.zercondaBootStage('Loading game and graphics modules');
- const world=await import('./world-runtime-v767.js?v=20261208-v182');
+ const world=await import('./world-runtime-v767.js?v=20261208-v183');
  world.startWorld();
  document.getElementById('boot-message').textContent='Preparing your character…';
  await world.initialReady;

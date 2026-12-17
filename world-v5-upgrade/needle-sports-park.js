@@ -5,7 +5,7 @@ import {createTownSidewalkMaterial} from './town-sidewalks.js?v=20261121-forest-
 import {applyRealisticGrass,createRealisticGrass} from './realistic-grass.js?v=20261121-town-v191';
 import {GROUND_LEVEL} from './ground-level.js?v=20261119-level-ground-v117';
 import * as THREE from 'three';
-import {createZenPond} from './zen-pond.js?v=20261123-wildlife-v276';
+import {createZenPond} from './zen-pond.js?v=20261216-noflicker';
 // Public park north of the Z-View. All features are traversable scenery.
 export function createNeedleSportsPark(scene,{x=48,z=-224,getPlayer=()=>null}={}){
  const root=new THREE.Group();root.name='Z-View Park - twin basketball courts and fish pond';root.position.set(x,0,z);scene.add(root);

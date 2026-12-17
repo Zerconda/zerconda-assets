@@ -32,7 +32,7 @@ uploadedProfileCharacters.push({
 });
 uploadedProfileCharacters.push({
  id: "profile-char-mandy", label: "Mandy", option: "Female Option 1", complete: true, female: true,
- asset: "./assets/profile-char-mandy-v5.glb",
+ asset: "./assets/profile-char-mandy-v6.glb",
  source: "https://www.meshy.ai",
  credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
  adaptation: " · prepared for Zerconda",
@@ -46,7 +46,7 @@ uploadedProfileCharacters.push({
 });
 uploadedProfileCharacters.push({
  id: "profile-char-studio", label: "Studio", option: "Female Option 3", complete: true, female: true,
- asset: "./assets/profile-char-studio-v4.glb",
+ asset: "./assets/profile-char-studio-v5.glb", studioRoughness: .95,
  source: "https://www.meshy.ai",
  credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
  adaptation: " · prepared for Zerconda",

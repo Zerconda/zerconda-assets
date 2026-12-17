@@ -1,77 +1,144 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Contact Us · Zerconda</title>
+<meta name="description" content="Contact the Zerconda team. Questions, issues, bug reports, game suggestions and business enquiries.">
 <style>
-:root{--bg:#0b1524;--panel:#111e33;--line:#24365a;--text:#e9eef7;--muted:#9fb0c8;--blue:#3d8bff;--gold:#e8b84a}
+:root{--text:#eef4fb;--muted:#a9bdd3;--line:#4fc3ff55;--glow:#2fb4ff;--panel:rgba(8,18,33,.80);--field:rgba(14,30,52,.92);--red:#ff5d6c}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#1c3a6b 0,transparent 60%),var(--bg);color:var(--text);
- font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-a{color:#8fbaff} a:hover{color:#fff}
-header{display:flex;align-items:center;justify-content:space-between;padding:14px 26px;border-bottom:1px solid var(--line)}
+html,body{min-height:100%}
+body{margin:0;color:var(--text);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:#050b16}
+/* dusk backdrop: the Zerconda tower and mountains, darkened to evening light */
+.bg{position:fixed;inset:0;z-index:-2;background:url("./site/hero-cars-v4.webp") center 30%/cover no-repeat;filter:brightness(.42) saturate(1.15) hue-rotate(-12deg) contrast(1.08)}
+.bg::after{content:"";position:absolute;inset:0;background:radial-gradient(1200px 520px at 50% -8%,rgba(40,120,220,.35),transparent 70%),linear-gradient(180deg,rgba(6,14,30,.55) 0%,rgba(6,14,30,.15) 35%,rgba(4,10,22,.65) 100%)}
+a{color:#8fd3ff}a:hover{color:#fff}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 26px}
 header .brand{display:inline-block;padding:11px 20px;text-decoration:none;font:700 22px/1 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;letter-spacing:.05em;color:#f3f1e7;
  background:radial-gradient(ellipse at 50% 0%,#16436488,transparent 65%),repeating-linear-gradient(135deg,#ffffff03 0 1px,transparent 1px 4px),linear-gradient(145deg,#132635,#030b12 80%);border:2px solid #b7c9d8;border-radius:16px;
  box-shadow:inset 0 0 0 2px #182a39,inset 0 0 0 4px #647d91,inset 0 0 20px #008acc38,0 0 0 2px #07111d,0 0 0 3px #748a9b,0 0 14px #00adff77,0 8px 24px #0009;text-shadow:0 1px 1px #000,0 0 3px #6fd0ff,0 0 7px #3fb8ffdd,0 0 13px #1e9cffaa}
-header nav a{margin-left:20px;color:var(--muted);text-decoration:none;font-weight:600}
-header nav a:hover{color:#fff}
-main{max-width:980px;margin:0 auto;padding:40px 24px 80px}
-h1{font-family:Georgia,"Times New Roman",serif;font-variant:small-caps;font-size:46px;line-height:1.1;margin:0 0 8px}
-h1 span{color:var(--blue)}
-.lead{font-size:20px;color:var(--muted);margin:0 0 32px}
-h2{font-family:Georgia,"Times New Roman",serif;font-variant:small-caps;font-size:30px;margin:56px 0 12px;border-bottom:2px solid var(--gold);padding-bottom:6px;display:inline-block}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:20px 0}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
-.card b{display:block;color:#fff;margin-bottom:4px}
-.card p{margin:0;color:var(--muted);font-size:15px}
-table{width:100%;border-collapse:collapse;font-size:15px;margin:12px 0}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--gold);font-weight:700}
-.file{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14px;overflow-wrap:anywhere}
-.file h3{font-size:14px;margin:0 0 6px;color:var(--gold);font-family:ui-monospace,Menlo,monospace}
-.file h4{margin:10px 0 4px;font-size:15px}
-.file p,.file ul{margin:6px 0;color:#cfd8e6}
-details.file summary{cursor:pointer;color:var(--gold);font-family:ui-monospace,Menlo,monospace}
-.muted{color:var(--muted)}
-a.play{display:inline-block;padding:11px 20px;border-radius:8px;background:var(--gold);color:#1b1407;font-weight:800;text-decoration:none}
-footer{border-top:1px solid var(--line);padding:22px 28px;color:var(--muted);font-size:14px;text-align:center}
-footer .foot{margin-bottom:8px} footer .foot a{margin:0 10px;color:var(--muted);text-decoration:none} footer .foot a:hover{color:#fff}
-form.contact{display:grid;gap:12px;max-width:560px} form.contact label{display:grid;gap:4px;font-weight:600}
-form.contact input,form.contact textarea{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
-form.contact button{justify-self:start;font:inherit;font-weight:800;padding:11px 22px;border:0;border-radius:8px;background:var(--blue);color:#fff;cursor:pointer}
+main{max-width:1020px;margin:0 auto;padding:6px 22px 64px}
+.hero{text-align:center;margin:4px 0 30px}
+.hero h1{margin:0;font:800 clamp(44px,7vw,74px)/1.05 "Segoe UI",system-ui,sans-serif;letter-spacing:.01em;
+ background:linear-gradient(180deg,#ffffff 0%,#e8f2ff 45%,#9fc4ec 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 2px 2px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba(80,170,255,.55))}
+.hero p{margin:12px auto 0;max-width:560px;font-size:clamp(16px,2.2vw,19px);font-weight:600;color:#e7f0fb;text-shadow:0 1px 3px #000c}
+.hero .bar{width:340px;max-width:70%;height:2px;margin:16px auto 0;background:linear-gradient(90deg,transparent,#7fd3ff,transparent);box-shadow:0 0 12px #3fb8ff}
+.layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:26px;align-items:start}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;box-shadow:0 0 0 1px #0a1a2e,0 0 22px rgba(47,180,255,.28),inset 0 0 30px rgba(47,180,255,.06);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.side{display:grid;gap:22px}
+.side .card{padding:18px 18px 10px}
+.card h2{display:flex;align-items:center;gap:12px;margin:0 0 10px;font:700 21px/1.2 "Segoe UI",system-ui,sans-serif;color:#fff}
+.card h2 svg{width:30px;height:30px;flex:none;color:#7fd3ff}
+.row{display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid #2a4566}
+.row .ic{width:38px;height:38px;flex:none;border-radius:9px;display:grid;place-items:center;background:linear-gradient(180deg,#1b6fd0,#0d3f86);box-shadow:0 0 10px #2f9dff66}
+.row .ic svg{width:21px;height:21px;color:#fff}
+.row b{display:block;font-size:16px;color:#fff}
+.row span{font-size:14px;color:#c8d6e6;white-space:nowrap}
+.topics{list-style:none;margin:0;padding:0}
+.topics li{border-top:1px solid #2a4566}
+.topics button{display:flex;align-items:center;gap:14px;width:100%;padding:9px 4px;background:none;border:0;color:#e9f1fb;font:600 15px/1.3 "Segoe UI",system-ui,sans-serif;text-align:left;cursor:pointer;border-radius:8px}
+.topics button:hover,.topics button:focus-visible{background:rgba(63,184,255,.12);outline:none;color:#fff}
+.topics svg{width:20px;height:20px;flex:none;color:#d7e6f7}
+form.contact{padding:24px 30px 28px;display:grid;gap:16px}
+form.contact label{display:grid;gap:7px;font-weight:700;font-size:15px;color:#fff}
+form.contact label i{color:var(--red);font-style:normal}
+.lt{display:block}
+.field{position:relative}
+.field svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:19px;height:19px;color:#c3d4e6;pointer-events:none}
+.field.ta svg{top:15px;transform:none}
+form.contact input,form.contact select,form.contact textarea{width:100%;font:inherit;font-size:15px;padding:11px 14px 11px 44px;border-radius:9px;border:1.5px solid #3a77b0;background:var(--field);color:var(--text);outline:none;transition:border-color .15s,box-shadow .15s}
+form.contact textarea{min-height:126px;resize:vertical}
+form.contact select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:44px}
+form.contact select:invalid{color:#c3d4e6}
+form.contact option{background:#0e1e34;color:#eef4fb}
+.field.sel::after{content:"";position:absolute;right:18px;top:50%;width:9px;height:9px;border-right:2.5px solid #dbe8f6;border-bottom:2.5px solid #dbe8f6;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+form.contact input::placeholder,form.contact textarea::placeholder{color:#9fb3c9}
+form.contact input:focus,form.contact select:focus,form.contact textarea:focus{border-color:#7fd3ff;box-shadow:0 0 0 3px rgba(63,184,255,.22),0 0 14px rgba(63,184,255,.35)}
+.send{justify-self:center;display:inline-flex;align-items:center;gap:12px;margin-top:6px;padding:13px 42px;font:700 19px/1 "Segoe UI",system-ui,sans-serif;color:#fff;cursor:pointer;
+ border:1.5px solid #8fdcff;border-radius:12px;background:linear-gradient(180deg,#2aa7ef 0%,#126fc2 55%,#0b4f98 100%);box-shadow:0 0 18px rgba(47,180,255,.6),inset 0 1px 0 rgba(255,255,255,.35);text-shadow:0 1px 2px #0008}
+.send:hover{filter:brightness(1.1)}.send:disabled{opacity:.6;cursor:default}
+.send svg{width:22px;height:22px}
+#contact-note{margin:0;text-align:center;color:var(--muted);min-height:1.5em}
+footer{padding:22px 28px;color:var(--muted);font-size:14px;text-align:center;background:linear-gradient(0deg,rgba(3,8,18,.85),transparent)}
+footer .foot{margin-bottom:8px}footer .foot a{margin:0 10px;color:var(--muted);text-decoration:none}footer .foot a:hover{color:#fff}
+@media (max-width:820px){.layout{grid-template-columns:1fr}.formcard{order:-1}form.contact{padding:20px 18px 22px}}
 </style><link rel="icon" href="./favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="./favicon-192.png"><link rel="apple-touch-icon" href="./apple-touch-icon.png"></head>
 <body>
+<div class="bg" aria-hidden="true"></div>
 <header><a class="brand" href="./">ZERCONDA</a></header>
-<main><h1>Contact Us</h1>
-<p>Send us a message, and our team will respond to the email address you provide as soon as possible.</p>
-<form class="contact" id="contact">
- <label>Your name<input name="name" autocomplete="name" required maxlength="80"></label>
- <label>Your email<input name="email" type="email" autocomplete="email" required maxlength="120"></label>
- <label>Subject<input name="subject" required maxlength="120"></label>
- <label>Message<textarea name="message" rows="7" required maxlength="4000"></textarea></label>
- <button type="submit">Send message</button>
- <input type="text" name="_honey" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
- <p class="muted" id="contact-note" role="status"></p>
-</form>
+<main>
+ <section class="hero">
+  <h1>Contact Us</h1>
+  <p>Have a question, issue, or suggestion? We'd like to hear from you. Send us a message and our team will respond as soon as possible.</p>
+  <div class="bar"></div>
+ </section>
+ <div class="layout">
+  <aside class="side">
+   <section class="card" aria-labelledby="touch-h">
+    <h2 id="touch-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-3a9 9 0 0 1 18 0v3"/><path d="M21 15a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2z"/><path d="M3 15a2 2 0 0 0 2 2h1v-6H5a2 2 0 0 0-2 2z"/><path d="M18 17v1a3 3 0 0 1-3 3h-3"/></svg>Get in Touch</h2>
+    <div class="row"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="m3 6.5 9 6.5 9-6.5"/></svg></div><div><b>Email</b><span><a href="mailto:support@zerconda.com">support@zerconda.com</a></span></div></div>
+    <div class="row"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg></div><div><b>Support Hours</b><span>Mon – Fri: 8:00 AM – 6:00 PM (PST)</span></div></div>
+   </section>
+   <section class="card" aria-labelledby="topics-h">
+    <h2 id="topics-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg>Common Topics</h2>
+    <ul class="topics">
+     <li><button type="button" data-topic="Account Help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Account Help</button></li>
+     <li><button type="button" data-topic="Technical Issue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>Technical Issue</button></li>
+     <li><button type="button" data-topic="Bug Report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="8" height="14" rx="4"/><path d="M12 6V4M9.5 4.5 11 6m3.5-1.5L13 6M4 10h4m8 0h4M4 15h4m8 0h4M5 20l3-2m11 2-3-2M5 5l3 2m11-2-3 2"/></svg>Bug Report</button></li>
+     <li><button type="button" data-topic="Game Suggestion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>Game Suggestion</button></li>
+     <li><button type="button" data-topic="Partnership / Business"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17 2 2a1.4 1.4 0 0 0 2-2"/><path d="m14 14 2.5 2.5a1.4 1.4 0 0 0 2-2L15 11l-1.5 1.5a2.1 2.1 0 0 1-3-3L13 7l3 1 5 1V15h-2"/><path d="M3 9l5-2 3 2M3 9v6h2l5 5a1.4 1.4 0 0 0 2-2"/></svg>Partnership / Business</button></li>
+     <li><button type="button" data-topic="Other"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>Other</button></li>
+    </ul>
+   </section>
+  </aside>
+  <section class="card formcard" aria-label="Send us a message">
+   <form class="contact" id="contact" novalidate>
+    <label><span class="lt">Your Name <i>*</i></span><span class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><input name="name" autocomplete="name" required maxlength="80" placeholder="Enter your name"></span></label>
+    <label><span class="lt">Your Email <i>*</i></span><span class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="m3 6.5 9 6.5 9-6.5"/></svg><input name="email" type="email" autocomplete="email" required maxlength="120" placeholder="Enter your email address"></span></label>
+    <label><span class="lt">Subject <i>*</i></span><span class="field sel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg><select name="subject" required>
+      <option value="" disabled selected>Select a topic</option>
+      <option>Account Help</option><option>Technical Issue</option><option>Bug Report</option><option>Game Suggestion</option><option>Partnership / Business</option><option>Other</option>
+     </select></span></label>
+    <label><span class="lt">Message <i>*</i></span><span class="field ta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.4 7.6L3 21l1.4-5.4A8.5 8.5 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg><textarea name="message" rows="5" required maxlength="4000" placeholder="Type your message here..."></textarea></span></label>
+    <button class="send" type="submit"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 11.2 20.6 3.4c.9-.4 1.8.5 1.4 1.4l-7.8 18.1c-.4.9-1.7.8-1.9-.2l-1.7-6.9-6.9-1.7c-1-.2-1.1-1.5-.2-1.9zM10.9 14.4l1.3 5.1 6.3-14.6z" opacity=".95"/></svg>Send Message</button>
+    <input type="text" name="_honey" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+    <p class="muted" id="contact-note" role="status"></p>
+   </form>
+  </section>
+ </div>
+</main>
+<footer><nav class="foot"><a href="./index.html">Home</a><a href="./about.html">About Zerconda</a><a href="./credits.html">Credits</a><a href="./terms.html">Terms of Use</a><a href="./privacy.html">Privacy Notice</a><a href="./contact.html">Contact Us</a></nav>
+© <span id="year">2026</span> Zerconda.com.</footer>
 <script>
+document.getElementById("year").textContent=new Date().getFullYear();
 // Messages are saved straight to Zerconda's own database (no outside email service).
 // Only the Zerconda admin account can read them, on the private inbox page.
 const SB_URL = "https://hjjskzkjdmezyvsetioj.supabase.co", SB_KEY = "sb_publishable_NWvJcB0qUYIAkP76GI9qgg_7SBmCfJG";
-document.getElementById("contact").onsubmit = async e => {
+const form = document.getElementById("contact"), note = document.getElementById("contact-note");
+// owner: the common topics fill in the form's subject
+for (const b of document.querySelectorAll(".topics button")) b.addEventListener("click", () => {
+ form.subject.value = b.dataset.topic; form.subject.dispatchEvent(new Event("change"));
+ (form.message.value ? form.message : (form.name.value ? (form.email.value ? form.message : form.email) : form.name)).focus();
+ form.scrollIntoView({behavior: "smooth", block: "nearest"});
+});
+form.onsubmit = async e => {
  e.preventDefault();
- const f = e.target, note = document.getElementById("contact-note"), btn = f.querySelector("button");
- if (f._honey.value) return;
+ const btn = form.querySelector(".send");
+ if (form._honey.value) return;
+ if (!form.checkValidity()) {
+  const bad = [...form.elements].find(el => el.willValidate && !el.checkValidity());
+  note.textContent = bad === form.subject ? "Please choose a topic." : bad === form.email && form.email.value ? "Please enter a valid email address." : "Please fill in all the fields marked with *.";
+  bad?.focus(); return;
+ }
  btn.disabled = true; note.textContent = "Sending…";
- const msg = {name: f.name.value.trim(), email: f.email.value.trim(), subject: f.subject.value.trim(), message: f.message.value.trim()};
+ const msg = {name: form.name.value.trim(), email: form.email.value.trim(), subject: form.subject.value.trim(), message: form.message.value.trim()};
  let saved = false;
  try {
   const r = await fetch(SB_URL + "/rest/v1/contact_messages", {method: "POST", headers: {"apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal"}, body: JSON.stringify(msg)});
   saved = r.ok;
  } catch {}
- if (saved) { f.reset(); note.textContent = "Thanks! Your message was sent. We'll reply to the email you gave."; }
+ if (saved) { form.reset(); note.textContent = "Thanks! Your message was sent. We'll reply to the email you gave."; }
  else note.innerHTML = 'Sorry, your message couldn\'t be sent right now. Please email us directly at <a href="mailto:support@zerconda.com">support@zerconda.com</a>.';
  btn.disabled = false;
 };
 </script>
-</main><footer><nav class="foot"><a href="./index.html">Home</a><a href="./about.html">About Zerconda</a><a href="./credits.html">Credits</a><a href="./terms.html">Terms of Use</a><a href="./privacy.html">Privacy Notice</a><a href="./contact.html">Contact Us</a></nav>
-© <span id="year">2026</span> Zerconda.com.</footer>
-<script>document.getElementById("year").textContent=new Date().getFullYear();</script>
 </body></html>

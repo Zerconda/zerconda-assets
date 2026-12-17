@@ -39,14 +39,14 @@ uploadedProfileCharacters.push({
 });
 uploadedProfileCharacters.push({
  id: "profile-char-athletic", label: "Athletic", option: "Female Option 2", complete: true, female: true,
- asset: "./assets/profile-char-athletic-v2.glb",
+ asset: "./assets/profile-char-athletic-v3.glb",
  source: "https://www.meshy.ai",
  credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
  adaptation: " · prepared for Zerconda",
 });
 uploadedProfileCharacters.push({
  id: "profile-char-studio", label: "Studio", option: "Female Option 3", complete: true, female: true,
- asset: "./assets/profile-char-studio-v3.glb",
+ asset: "./assets/profile-char-studio-v4.glb",
  source: "https://www.meshy.ai",
  credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
  adaptation: " · prepared for Zerconda",

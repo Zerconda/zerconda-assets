@@ -5,7 +5,7 @@ import { residentProfiles } from './resident-profiles.js?v=20261118-residents-v9
 import { attachStarterProfileHands, setStarterArmOutfit, setStarterHandTone } from './starter-profile-hands.js?v=20261205-anatomy-arm';
 import { attachStarterProfileHead, setStarterProfileHeadAppearance } from './starter-profile-head.js?v=20261205-hero-proportions';
 import { fitStarterWatch, setStarterWatchVisible } from './starter-profile-watch.js?v=20261205-remove-watch';
-import { poseMaleProfilePortrait } from './male-profile-portrait-pose.js?v=20261208-v186';
+import { poseMaleProfilePortrait } from './male-profile-portrait-pose.js?v=20261208-v187';
 import { fitUploadedProfileStanding } from './uploaded-profile-standing-contact.js?v=20261205-hero-portrait';
 import { hasLongSleeveShirt, hasDenimPants, longSleeveShirtCredit, denimPantsCredit, modularProfileBodyMask } from './profile-clothing-selection.js?v=20261206-fast-fit';
 import { tintOptionFourSourceClothing } from './male-option-four-source-wardrobe.js';
@@ -16,7 +16,7 @@ import { disposeUploadedWardrobe, prepareUploadedWardrobe, setUploadedWardrobe, 
 import {
   initializeUploadedLook, uploadedProfileCharacters, uploadedProfileCharacter, uploadedPlayerClips,
   starterProfileArmAsset, writeUploadedCharacterCredit,
-} from './uploaded-profile-characters.js?v=20261216-mandy4';
+} from './uploaded-profile-characters.js?v=20261217-athletic1';
 
 const appearanceKey = 'zerconda-player-appearance-v1';
 const wornItemsKey = 'zerconda-worn-items-v1';

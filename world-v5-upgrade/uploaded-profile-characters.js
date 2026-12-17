@@ -30,6 +30,20 @@ uploadedProfileCharacters.push({
  credit: {author: "Meshy community (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
  adaptation: " · rig repaired for Zerconda",
 });
+uploadedProfileCharacters.push({
+ id: "profile-char-open-arms", label: "White Blouse", option: "Female Option 1", complete: true, female: true,
+ asset: "./assets/profile-char-open-arms-v1.glb",
+ source: "https://www.meshy.ai",
+ credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
+ adaptation: " · prepared for Zerconda",
+});
+uploadedProfileCharacters.push({
+ id: "profile-char-studio", label: "White Tee & Leggings", option: "Female Option 2", complete: true, female: true,
+ asset: "./assets/profile-char-studio-v2.glb",
+ source: "https://www.meshy.ai",
+ credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
+ adaptation: " · prepared for Zerconda",
+});
 // owner: only these finished characters are offered; anyone on an older character moves onto one of them
 export function completeCharacterFor(female) { return uploadedProfileCharacters.find(c => c.complete && !!c.female === !!female); }
 export function isCompleteCharacter(id) { return !!uploadedProfileCharacters.find(c => c.complete && c.id === id); }

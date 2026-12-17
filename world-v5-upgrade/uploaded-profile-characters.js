@@ -25,7 +25,7 @@ export const uploadedProfileCharacters = [
 // owner: complete characters (body, face, hair and clothes in one rigged GLB), no customization
 uploadedProfileCharacters.push({
  id: "profile-char-white-tee", label: "White Tee", option: "Male Option 1", complete: true,
- asset: "./assets/profile-char-white-tee-v8.glb",
+ asset: "./assets/profile-char-white-tee-v16.glb",
  source: "https://www.meshy.ai/posts/standing-man-in-casual-clothes-01a1ef20-9181-771a-a3d3-59a749515bc4",
  credit: {author: "Meshy community (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
  adaptation: " · rig repaired for Zerconda",

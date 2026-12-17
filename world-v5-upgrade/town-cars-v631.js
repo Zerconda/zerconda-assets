@@ -22,8 +22,18 @@ export function prepareTownCar(THREE,asset,spec){
  root.userData.cabinImproved=true;
  root.userData.dynamicScenery=true;
  root.add(asset.clone(true));
- // owner: no licence plates on the cars
- root.traverse(o=>{if(o.isMesh&&/^Plate(_Back)?$/.test(o.material?.name||''))o.visible=false;});
+ // owner: no licence plates on the cars - the plate spot is filled in with the body paint so no black hole is left
+ {let paint=null,paintMesh=null;root.traverse(o=>{if(!paint&&o.isMesh&&/^Paint_/.test(o.material?.name||'')){paint=o.material;paintMesh=o;}});
+  root.traverse(o=>{if(!o.isMesh)return;const n=o.material?.name||'';if(n==='Plate_Back')o.visible=false;else if(n==='Plate'){if(!paint){o.visible=false;return;}o.material=paint;
+   /* stretch each blank plate a little and bring it flush so it covers the dark gap round the plate spot */
+   const g=o.geometry;if(!g.userData.zPlateFill){g.userData.zPlateFill=true;const p=g.attributes.position;
+    for(const side of[-1,1]){let cx=0,cy=0,k=0;for(let i=0;i<p.count;i++)if(Math.sign(p.getZ(i))===side){cx+=p.getX(i);cy+=p.getY(i);k++}
+     if(!k)continue;cx/=k;cy/=k;let cz=0;for(let i=0;i<p.count;i++)if(Math.sign(p.getZ(i))===side){cz+=p.getZ(i);p.setXYZ(i,cx+(p.getX(i)-cx)*1.06,cy+(p.getY(i)-cy)*1.22,p.getZ(i)+side*.004);}cz/=k;
+     /* shade the blank like the paint around it, so it does not show as a darker box */
+     const pg=paintMesh&&paintMesh.geometry,pp=pg?.attributes.position,pn=pg?.attributes.normal,nm=g.attributes.normal;
+     if(pp&&pn&&nm){let nx=0,ny=0,nz=0;for(let i=0;i<pp.count;i++){const dx=pp.getX(i)-cx,dy=pp.getY(i)-cy,dz=pp.getZ(i)-cz;if(Math.abs(dx)<.45&&Math.abs(dy)<.2&&Math.abs(dz)<.12&&pn.getZ(i)*side>.2){nx+=pn.getX(i);ny+=pn.getY(i);nz+=pn.getZ(i);}}
+      const L=Math.hypot(nx,ny,nz);if(L>1e-6)for(let i=0;i<p.count;i++)if(Math.sign(p.getZ(i))===side)nm.setXYZ(i,nx/L,ny/L,nz/L);nm.needsUpdate=true;}}
+    p.needsUpdate=true;g.computeBoundingSphere();g.computeBoundingBox();}}});}
  // owner: the underbody panel ran straight through the wheels and showed as a black bar across the rims - cut it away around each wheel
  {root.updateMatrixWorld(true);
   const centres=['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR'].map(n=>root.getObjectByName(n)).filter(Boolean).map(w=>w.getWorldPosition(new THREE.Vector3()));

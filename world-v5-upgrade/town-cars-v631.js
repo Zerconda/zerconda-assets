@@ -22,6 +22,19 @@ export function prepareTownCar(THREE,asset,spec){
  root.userData.cabinImproved=true;
  root.userData.dynamicScenery=true;
  root.add(asset.clone(true));
+ // owner: no licence plates on the cars
+ root.traverse(o=>{if(o.isMesh&&/^Plate(_Back)?$/.test(o.material?.name||''))o.visible=false;});
+ // owner: the underbody panel ran straight through the wheels and showed as a black bar across the rims - cut it away around each wheel
+ {root.updateMatrixWorld(true);
+  const centres=['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR'].map(n=>root.getObjectByName(n)).filter(Boolean).map(w=>w.getWorldPosition(new THREE.Vector3()));
+  root.traverse(o=>{
+   if(!o.isMesh||o.material?.name!=='Under'||!o.geometry.index||o.geometry.userData.zWheelCut)return;
+   const g=o.geometry,pos=g.attributes.position,idx=g.index,keep=[],v=new THREE.Vector3();
+   const inside=i=>{v.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);return centres.some(c=>Math.sign(v.x)===Math.sign(c.x)&&Math.abs(v.x)>Math.abs(c.x)-.3&&Math.hypot(v.y-c.y,v.z-c.z)<c.y+.08)};
+   for(let i=0;i<idx.count;i+=3){const a=idx.getX(i),b=idx.getX(i+1),c=idx.getX(i+2);if(!(inside(a)||inside(b)||inside(c)))keep.push(a,b,c)}
+   g.setIndex(keep);g.userData.zWheelCut=true;
+  });
+ }
  for(const wheelName of ['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR']){
   const wheel=root.getObjectByName(wheelName);
   const steer=new THREE.Group();

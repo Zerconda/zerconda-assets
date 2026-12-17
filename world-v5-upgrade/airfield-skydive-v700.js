@@ -32,7 +32,15 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
 
  /* ---------- owner's Challenger 350 (its own geometry and texture; door and wheels split out so they move) ---------- */
  const DOORZ=-2.5+14*.535, SILL=4.15-14*.154;   // the jet's own passenger door, in the plane's frame
- let jetSrc=null;const jetReady=loader.loadAsync(ASSET('challenger-350-v9.glb')).then(g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const m=o.material;if(!m.userData.zIn){m.userData.zIn=1;if(m.map)m.map.anisotropy=16;m.roughness=.7;m.metalness=0;/* owner: no glints/sparkle on the paint *//* owner: sharp up close and at angles */m.side=THREE.DoubleSide;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n if(!gl_FrontFacing) diffuseColor.rgb*=.92;/* owner: inside of the open doorway matches the plane, no black box */')};m.customProgramCacheKey=()=>'zJetInside2';m.needsUpdate=true}}});jetSrc=g.scene;return g.scene}).catch(e=>{console.warn('jet',e);return null});
+ let jetSrc=null;const jetReady=loader.loadAsync(ASSET('challenger-350-v10.glb')).then(g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const m=o.material;if(!m.userData.zIn){m.userData.zIn=1;if(m.map)m.map.anisotropy=16;m.roughness=.7;m.metalness=0;/* owner: no glints/sparkle on the paint *//* owner: sharp up close and at angles */m.side=THREE.DoubleSide;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#ifdef USE_MAP\n vec4 sampledDiffuseColor = texture2D( map, vMapUv, -1.5 );\n diffuseColor *= sampledDiffuseColor;\n#endif\n if(!gl_FrontFacing) diffuseColor.rgb*=.92;/* owner: inside of the open doorway matches the plane, no black box; sharper texture levels so white paint never bleeds into the black paint at a distance */')};m.customProgramCacheKey=()=>'zJetInside3';m.needsUpdate=true}}});jetSrc=g.scene;return g.scene}).catch(e=>{console.warn('jet',e);return null});
+ /* owner: you can't walk through the airstairs or the jet parked at them */
+ const jetGrid=new Set(),stairGrid=new Set(),JC=.25,SC=.2,_bl=new THREE.Vector3(),_bm=new THREE.Matrix4();let stairInv=null,jetInv=null,invAt=0;
+ function markGrid(root,M,grid,cell,maxY,skip){root.updateMatrixWorld(true);const v=new THREE.Vector3(),W=new THREE.Matrix4();root.traverse(o=>{if(!o.isMesh||!o.geometry?.attributes?.position||(skip&&skip(o)))return;W.multiplyMatrices(M,o.matrixWorld);const pa=o.geometry.attributes.position,step=Math.max(1,Math.floor(pa.count/90000));for(let i=0;i<pa.count;i+=step){v.fromBufferAttribute(pa,i).applyMatrix4(W);if(v.y>maxY||v.y<-.5)continue;const cx=Math.floor(v.x/cell),cz=Math.floor(v.z/cell);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)grid.add((cx+a)+','+(cz+b))}})}
+ function buildStairGrid(){if(!apronStairs)return;stairGrid.clear();const st=apronStairs.children[0];if(!st)return;st.updateMatrix();const M=st.matrix.clone();markGrid(st,new THREE.Matrix4().multiplyMatrices(M,st.matrixWorld.clone().invert()),stairGrid,SC,2.4)}
+ jetReady.then(src=>{if(!src)return;const M=new THREE.Matrix4().compose(new THREE.Vector3(0,4.15,-2.5),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI/2),new THREE.Vector3(14,14,14));markGrid(src,M,jetGrid,JC,2.0,o=>o.name==='door')});
+ globalThis.zSkyBlocks=(x,z)=>{try{const now=performance.now();if(now-invAt>40){invAt=now;stairInv=apronStairs&&apronStairs.visible&&apronStairs.parent?(apronStairs.updateMatrixWorld(true),_bm.copy(apronStairs.matrixWorld).invert().clone()):null;jetInv=craft&&craft.visible&&stage&&stage.name==='walk'&&(craft.position.y||0)<1.5?(craft.updateMatrixWorld(true),new THREE.Matrix4().copy(craft.matrixWorld).invert()):null}
+  if(stairInv&&stairGrid.size){_bl.set(x,0,z).applyMatrix4(stairInv);if(stairGrid.has(Math.floor(_bl.x/SC)+','+Math.floor(_bl.z/SC)))return true}
+  if(jetInv&&jetGrid.size){_bl.set(x,0,z).applyMatrix4(jetInv);if(jetGrid.has(Math.floor(_bl.x/JC)+','+Math.floor(_bl.z/JC)))return true}}catch(e){}return false};
  function addJet(g){return jetReady.then(src=>{if(!src||!g.parent)return;g.traverse(o=>{if(o!==g&&(o.name==='Challenger 350'||/challenger-350/.test(o.name))){o.visible=false;o.name='Challenger 350 (parked copy)'}});const j=src.clone(true);j.name='Challenger 350 (skydive)';g.userData.jet=j;j.position.set(0,4.15,-2.5);j.rotation.y=Math.PI/2;j.scale.setScalar(14);g.add(j);g.userData.door=j.getObjectByName('door');if(g.userData.door)g.userData.door.scale.multiplyScalar(1.07);/* owner: closed door fills the whole opening - no dark gap */{/* the open doorway shows the dark cabin behind it *//* owner: no box in the doorway */}g.userData.wheels=['wheel_nose','wheel_main_l','wheel_main_r'].map(n=>j.getObjectByName(n)).filter(Boolean)})}
  // the portable stairway stands on the apron by itself; the plane pulls up to it
  const stopPose=new THREE.Object3D();
@@ -41,7 +49,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
  const STAIRS_AT=new THREE.Vector3(3.5,1.72,DOORZ);/* owner: stairway right up against the plane */
  const FOOT=()=>{placeStopPose();return stopPose.localToWorld(new THREE.Vector3(6.15,0,DOORZ))};
  loader.loadAsync(ASSET('boarding-stairs-v2.glb')).then(g=>{const st=g.scene;st.traverse(o=>{if(o.isMesh){o.geometry.computeVertexNormals();o.material=new THREE.MeshStandardMaterial({color:0xb0b5b9,metalness:.45,roughness:.45});o.castShadow=true;o.receiveShadow=true}});
-  const h=new THREE.Group();h.name='Apron airstairs (Challenger 350)';st.rotation.y=Math.PI;st.scale.setScalar(2.45);h.add(st);scene.add(h);apronStairs=h;parkStairs(0)}).catch(e=>console.warn('stairs',e));
+  const h=new THREE.Group();h.name='Apron airstairs (Challenger 350)';h.userData.distanceManaged=true;st.rotation.y=Math.PI;st.scale.setScalar(2.45);h.add(st);scene.add(h);apronStairs=h;parkStairs(0);try{buildStairGrid()}catch(e){console.warn('stair grid',e)}}).catch(e=>console.warn('stairs',e));
  function parkStairs(out){if(!apronStairs)return;apronStairs.visible=true;placeStopPose();const p=stopPose.localToWorld(STAIRS_AT.clone().add(new THREE.Vector3(out,0,0)));apronStairs.position.set(p.x,p.y-1.72,p.z);apronStairs.quaternion.copy(stopPose.quaternion);apronStairs.position.y=0;apronStairs.children[0].position.y=1.63;/* owner: casters on the ground */apronStairs.updateMatrixWorld(true)}
  // bones: aim a bone so its child lies along a world direction
  const _a=new THREE.Vector3(),_b=new THREE.Vector3(),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_q3=new THREE.Quaternion();
@@ -202,7 +210,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
  const play=a=>{try{a.currentTime=0;a.play().catch(()=>{})}catch{}};
  function soundStop(){for(const a of[eStart,eLoop,ann,wind,eArrive])if(a){try{a.pause()}catch{}}}
  function soundUpdate(S,dt){
-  if(!eStart){eStart=mk('skydive-engine-start-v2.mp3',.5);eLoop=mk('skydive-engine-loop-v2.mp3',0,true);ann=mk('skydive-takeoff-announce-v1.mp3',.9)}
+  if(!eStart){eStart=mk('skydive-engine-start-v2.mp3',.5);eLoop=mk('skydive-engine-loop-v2.mp3',0,true);ann=mk('skydive-takeoff-announce-v2.mp3',1)}
   const n=S.name;
   {/* owner: you hear the jet's engines as it pulls up to you, then idling while you board */if(!eArrive)eArrive=mk('jet-engine-outside-v1.mp3',0,true);
    const taxiIn=n==='walk'&&(S.taxied||0)<(S.taxiLen||1),idle=(n==='walk'&&!taxiIn)||n==='board'||(n==='seat'&&S.t<3);let wa=taxiIn?.7:idle?.35:0;/* owner: only loud when you are outside and close to the jet */if(wa>0&&n==='walk'){let near=1;try{const pp=globalThis.zercondaViewerPosition,px=S.plane?.x,pz=S.plane?.z;if(pp&&px!=null){const d=Math.hypot(pp.x-px,pp.z-pz);near=Math.max(0,Math.min(1,(110-d)/80))**1.6}if(globalThis.zercondaIsIndoors?.())near*=.06}catch{}wa*=near}
@@ -210,18 +218,18 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
    try{eArrive.preservesPitch=false;eArrive.playbackRate+=((taxiIn?1.06:.94)-eArrive.playbackRate)*Math.min(1,dt)}catch{}}
   if(n==='seat'&&!S.talked){S.talked=1;if(!S.voice)S.voice=mk('skydive-instructor-v1.mp3',1);play(S.voice)}
   if(n==='seat'&&!S.engStarted&&S.t>2){S.engStarted=1;eStart.volume=.32;play(eStart)}
-  const want=n==='seat'?(S.t>8?.4:0):n==='taxi'?.42:n==='roll'?.75:n==='climb'?.68:n==='cruise'?.5:0;
+  const annOn=!!(ann&&!ann.paused&&!ann.ended);const want=(n==='seat'?(S.t>8?.4:0):n==='taxi'?.42:n==='roll'?.75:n==='climb'?.68:n==='cruise'?.5:0)*(annOn?.3:1);/* the engines drop while the captain speaks */
   const spun=S.engStarted&&(eStart.paused||eStart.ended||eStart.currentTime>15);/* the steady run picks up as the start-up spool finishes */if(want>0&&eLoop.paused&&spun)play(eLoop);try{eLoop.preservesPitch=false;const pr=n==='roll'?1.12:n==='climb'?1.08:1;eLoop.playbackRate+=(pr-eLoop.playbackRate)*Math.min(1,dt*.6)}catch{}
   eLoop.volume=Math.max(0,Math.min(1,eLoop.volume+(want-eLoop.volume)*Math.min(1,dt*1.2)));
   if(want===0&&eLoop.volume<.02&&!eLoop.paused)eLoop.pause();
-  if(n==='roll'&&!S.announced){S.announced=1;play(ann)}
+  if(((n==='taxi'&&S.t>1.5)||n==='roll')&&!S.announced){S.announced=1;play(ann)}/* owner: the captain tells you to get ready for take-off as the plane starts to taxi */
   if(!wind)wind=mk('skydive-wind-v1.mp3',0,true);const ww=n==='fall'?.85:n==='canopy'?(S.pos?.y>2?.55:.15):0;if(ww>0&&wind.paused)play(wind);wind.volume=Math.max(0,Math.min(1,wind.volume+(ww-wind.volume)*Math.min(1,dt*2)));if(ww===0&&wind.volume<.02&&!wind.paused)wind.pause();
  }
  const v3=new THREE.Vector3(),tmpQ=new THREE.Quaternion(),SEATQ=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),globalThis.zSeatYaw??0);   // seated facing the nose
  function skyRoot(){let r=scene;while(r.parent)r=r.parent;return r}
  function makeCraft(){
   if(!plane?.group)return null;
-  const g=plane.group.clone(true);g.name='Skydive plane';g.visible=true;skyRoot().add(g);/* owner: on the world itself, so the airfield hiding in the distance never hides the plane */
+  const g=plane.group.clone(true);g.name='Skydive plane';g.visible=true;g.userData.distanceManaged=true;/* owner: the world's distance hiding never hides the plane, its wheels, the instructor or its door */skyRoot().add(g);/* owner: on the world itself, so the airfield hiding in the distance never hides the plane */
   g.traverse(o=>{if(o.isLight)o.visible=true;if(o.name==='Open passenger doorway and grounded airstairs')o.visible=false});
   addJet(g);
   const cab=g.getObjectByName('Executive jet cabin (inside view)')||g;
@@ -308,7 +316,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
   // keep the straps on the chest bone so they move with the body
   const bone=lap?B.pelvis:(B.spine3||B.spine2);bone.updateWorldMatrix(true,false);const bi=new THREE.Matrix4().copy(bone.matrixWorld).invert().multiply(avatar.matrixWorld);G.applyMatrix4(bi);bone.add(G);return G}
  function wearPack(){/* the canopy is fetched now, so it is already there the moment it opens (also on Skip to landing) */load('chute','skydive-parachute-v1.glb',5.4).then(h=>{chuteSrc=h}).catch(()=>{});load('pack','skydive-backpack-v1.glb',.62).then(h=>{if(!stage)return;pack=h.clone(true);pack.name='Skydive backpack (parachute)';stage.packPending=pack}).catch(e=>console.warn('backpack',e))}
- function beginFall(){if(stage?.lapBelt?.removeFromParent){stage.lapBelt.removeFromParent();stage.lapBelt=2}
+ function beginFall(){/* owner: once you jump, the plane you left is the whole jet again (not the cabin inside view) */try{const ci=craft?.getObjectByName('Executive jet cabin (inside view)'),ex=craft?.userData.jet;if(ci)ci.visible=false;if(ex){ex.visible=true;ex.traverse(o=>{if(o.isMesh)o.visible=true})}}catch(e){}if(stage?.lapBelt?.removeFromParent){stage.lapBelt.removeFromParent();stage.lapBelt=2}
   const door=local(1.7,FLOOR()+1.0,DOORZ);
   const fwd=new THREE.Vector3(0,0,1).applyQuaternion(craft.quaternion);
   stage={...stage,name:'fall',t:0,pos:door,vel:new THREE.Vector3(fwd.x*30,0,fwd.z*30).add(new THREE.Vector3(1,0,0).applyQuaternion(craft.quaternion).multiplyScalar(3)),craftCarry:stage.plane};
@@ -317,8 +325,8 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
  function openChute(){
   if(stage.name!=='fall')return;
   stage={...stage,name:'canopy',t:0};
-  if(chuteSrc&&!chute){chute=chuteSrc.clone(true);chute.name='Skydive parachute';skyRoot().add(chute)}
-  load('chute','skydive-parachute-v1.glb',5.4).then(h=>{chuteSrc=h;if(stage?.name!=='canopy'||chute)return;chute=h.clone(true);chute.name='Skydive parachute';skyRoot().add(chute)}).catch(e=>console.warn('parachute',e));
+  if(chuteSrc&&!chute){chute=chuteSrc.clone(true);chute.name='Skydive parachute';chute.userData.distanceManaged=true;skyRoot().add(chute)}
+  load('chute','skydive-parachute-v1.glb',5.4).then(h=>{chuteSrc=h;if(stage?.name!=='canopy'||chute)return;chute=h.clone(true);chute.name='Skydive parachute';chute.userData.distanceManaged=true;skyRoot().add(chute)}).catch(e=>console.warn('parachute',e));
   onMessage('Parachute open · Steering for North Airfield');
  }
  function finish(){
@@ -395,7 +403,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
     // drift toward the landing zone
     {const dx=LAND.x-S.pos.x,dz=LAND.z-S.pos.z,dl=Math.hypot(dx,dz)||1;const tLeft=Math.max(1,(S.pos.y-150)/45+150/8.5);const want=Math.min(40,dl/tLeft);S.vel.x+=(dx/dl*want-S.vel.x)*Math.min(1,dt*.8);S.vel.z+=(dz/dl*want-S.vel.z)*Math.min(1,dt*.8)}
     S.pos.addScaledVector(S.vel,dt);p.x=S.pos.x;p.z=S.pos.z;
-    if(craft){S.craftCarry.x+=Math.sin(S.craftCarry.yaw)*55*dt;S.craftCarry.z+=Math.cos(S.craftCarry.yaw)*55*dt;placeCraft(S.craftCarry);if(S.t>14){craft.removeFromParent();craft=null}}
+    if(craft){S.craftCarry.x+=Math.sin(S.craftCarry.yaw)*55*dt;S.craftCarry.z+=Math.cos(S.craftCarry.yaw)*55*dt;placeCraft(S.craftCarry);{const ci=craft.getObjectByName('Executive jet cabin (inside view)'),ex=craft.userData.jet;if(ci)ci.visible=false;if(ex)ex.visible=true}if(S.t>14){craft.removeFromParent();craft=null}}
     if(S.pos.y<=150)openChute();
    }else if(S.name==='canopy'){
     S.pull=(S.pull||0)+(((S.manual?steerInput():0)||0)-(S.pull||0))*Math.min(1,dt*6);
@@ -410,8 +418,8 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
     /* owner: never through buildings - below 30 m you only come down over open ground; over anything else you hold height and glide on to the field */
     if(S.pos.y<30&&!canWalk(S.pos.x,S.pos.z)){S.pos.y=Math.max(S.pos.y,S.lastSafeY??30);const ddx=LAND.x-S.pos.x,ddz=LAND.z-S.pos.z,dd=Math.hypot(ddx,ddz)||1;S.pos.x+=ddx/dd*14*dt;S.pos.z+=ddz/dd*14*dt;S.manual=0;S.finalApp=1}else S.lastSafeY=S.pos.y;
     p.x=S.pos.x;p.z=S.pos.z;
-    if(craft){S.craftCarry.x+=Math.sin(S.craftCarry.yaw)*55*dt;S.craftCarry.z+=Math.cos(S.craftCarry.yaw)*55*dt;placeCraft(S.craftCarry);if(S.t>8){craft.removeFromParent();craft=null}}
-    /* owner: the parachute is always there once it opens */if(!chute&&chuteSrc){chute=chuteSrc.clone(true);chute.name='Skydive parachute';skyRoot().add(chute)}if(chute){if(!chute.parent)skyRoot().add(chute);chute.visible=true;chute.traverse(o=>{if(o.isMesh){o.visible=true;o.frustumCulled=false}})}
+    if(craft){S.craftCarry.x+=Math.sin(S.craftCarry.yaw)*55*dt;S.craftCarry.z+=Math.cos(S.craftCarry.yaw)*55*dt;placeCraft(S.craftCarry);{const ci=craft.getObjectByName('Executive jet cabin (inside view)'),ex=craft.userData.jet;if(ci)ci.visible=false;if(ex)ex.visible=true}if(S.t>8){craft.removeFromParent();craft=null}}
+    /* owner: the parachute is always there once it opens */if(!chute&&chuteSrc){chute=chuteSrc.clone(true);chute.name='Skydive parachute';chute.userData.distanceManaged=true;skyRoot().add(chute)}if(chute){if(!chute.parent)skyRoot().add(chute);chute.visible=true;chute.traverse(o=>{if(o.isMesh){o.visible=true;o.frustumCulled=false}})}
     if(chute&&!S.landAt){chute.position.set(S.pos.x,S.pos.y+.9,S.pos.z);chute.rotation.set(0,S.yaw||0,0);chute.rotateZ(-(S.bank||0)-(S.sway||0))}
     if(S.pos.y<=0.02){S.landT=(S.landT||0)+dt;/* owner: on landing the canopy drifts on ahead of him and settles flat on the ground (never through him); then it and the backpack go */if(chute){if(!S.landAt){S.landAt=chute.position.clone();S.landY0=chute.position.y}const pr=Math.min(1,S.landT/1.5),e=pr*pr*(3-2*pr),yaw=S.yaw||0;chute.position.set(S.landAt.x+Math.sin(yaw)*5.5*e,S.landY0+(.15-S.landY0)*e,S.landAt.z+Math.cos(yaw)*5.5*e);chute.rotation.set(0,yaw,0);chute.rotateX(1.45*e);chute.scale.y=Math.max(.12,1-e*.88)}if(S.landT>2.4)finish()}
    }

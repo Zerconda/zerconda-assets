@@ -39,7 +39,7 @@ uploadedProfileCharacters.push({
 });
 uploadedProfileCharacters.push({
  id: "profile-char-athletic", label: "Athletic", option: "Female Option 2", complete: true, female: true,
- asset: "./assets/profile-char-athletic-v1.glb",
+ asset: "./assets/profile-char-athletic-v2.glb",
  source: "https://www.meshy.ai",
  credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
  adaptation: " · prepared for Zerconda",

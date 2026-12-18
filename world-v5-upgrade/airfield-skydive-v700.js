@@ -217,7 +217,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
  const play=a=>{try{a.currentTime=0;a.play().catch(()=>{})}catch{}};
  function soundStop(){for(const a of[eStart,eLoop,ann,wind,eArrive])if(a){try{a.pause()}catch{}}}
  function soundUpdate(S,dt){
-  if(!eStart){eStart=mk('skydive-engine-start-v2.mp3',.5);eLoop=mk('skydive-engine-loop-v2.mp3',0,true);ann=mk('skydive-takeoff-announce-v2.mp3',1)}
+  if(!eStart){eStart=mk('skydive-engine-start-v2.mp3',.5);eLoop=mk('skydive-engine-loop-v2.mp3',0,true);ann=mk('skydive-takeoff-announce-v3.mp3',1)}
   const n=S.name;
   {/* owner: you hear the jet's engines as it pulls up to you, then idling while you board */if(!eArrive)eArrive=mk('jet-engine-outside-v1.mp3',0,true);
    const taxiIn=n==='walk'&&(S.taxied||0)<(S.taxiLen||1),idle=(n==='walk'&&!taxiIn)||n==='board'||(n==='seat'&&S.t<3);let wa=taxiIn?.7:idle?.35:0;/* owner: only loud when you are outside and close to the jet */if(wa>0&&n==='walk'){let near=1;try{const pp=globalThis.zercondaViewerPosition,px=S.plane?.x,pz=S.plane?.z;if(pp&&px!=null){const d=Math.hypot(pp.x-px,pp.z-pz);near=Math.max(0,Math.min(1,(110-d)/80))**1.6}if(globalThis.zercondaIsIndoors?.())near*=.06}catch{}wa*=near}

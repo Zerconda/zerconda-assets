@@ -65,6 +65,42 @@ uploadedProfileCharacters.push({
  credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
  adaptation: " · prepared for Zerconda",
 });
+// owner (Dec 18): five more of his Meshy characters
+uploadedProfileCharacters.push({
+ id: "profile-char-casual-studio", label: "Casual Studio", option: "Male Option 4", complete: true,
+ asset: "./assets/profile-char-casual-studio-v1.glb",
+ source: "https://www.meshy.ai",
+ credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
+ adaptation: " · prepared for Zerconda",
+});
+uploadedProfileCharacters.push({
+ id: "profile-char-steady-balance", label: "Steady Balance", option: "Female Option 4", complete: true, female: true,
+ asset: "./assets/profile-char-steady-balance-v1.glb",
+ source: "https://www.meshy.ai",
+ credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
+ adaptation: " · prepared for Zerconda",
+});
+uploadedProfileCharacters.push({
+ id: "profile-char-navy-suit", label: "Navy Suit", option: "Male Option 5", complete: true,
+ asset: "./assets/profile-char-navy-suit-v1.glb",
+ source: "https://www.meshy.ai",
+ credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
+ adaptation: " · prepared for Zerconda",
+});
+uploadedProfileCharacters.push({
+ id: "profile-char-kd", label: "KD", option: "Male Option 6", complete: true,
+ asset: "./assets/profile-char-kd-v1.glb",
+ source: "https://www.meshy.ai",
+ credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
+ adaptation: " · prepared for Zerconda",
+});
+uploadedProfileCharacters.push({
+ id: "profile-char-black-dress", label: "Black Dress", option: "Female Option 5", complete: true, female: true,
+ asset: "./assets/profile-char-black-dress-v1.glb",
+ source: "https://www.meshy.ai",
+ credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
+ adaptation: " · prepared for Zerconda",
+});
 // owner: only these finished characters are offered; anyone on an older character moves onto one of them
 export function completeCharacterFor(female) { return uploadedProfileCharacters.find(c => c.complete && !!c.female === !!female); }
 export function isCompleteCharacter(id) { return !!uploadedProfileCharacters.find(c => c.complete && c.id === id); }

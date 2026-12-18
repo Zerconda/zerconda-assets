@@ -38,6 +38,13 @@ uploadedProfileCharacters.push({
  adaptation: " · prepared for Zerconda",
 });
 uploadedProfileCharacters.push({
+ id: "profile-char-green-polo", label: "Green Polo", option: "Male Option 3", complete: true,
+ asset: "./assets/profile-char-green-polo-v1.glb",
+ source: "https://www.meshy.ai",
+ credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
+ adaptation: " · prepared for Zerconda",
+});
+uploadedProfileCharacters.push({
  id: "profile-char-mandy", label: "Mandy", option: "Female Option 1", complete: true, female: true,
  asset: "./assets/profile-char-mandy-v6.glb",
  source: "https://www.meshy.ai",

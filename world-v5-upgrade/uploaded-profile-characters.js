@@ -32,7 +32,7 @@ uploadedProfileCharacters.push({
 });
 uploadedProfileCharacters.push({
  id: "profile-char-athletic-man", label: "Athletic Man", option: "Male Option 2", complete: true,
- asset: "./assets/profile-char-athletic-man-v1.glb",
+ asset: "./assets/profile-char-athletic-man-v2.glb",
  source: "https://www.meshy.ai",
  credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
  adaptation: " · prepared for Zerconda",

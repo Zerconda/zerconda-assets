@@ -57,6 +57,8 @@ export function installNorthWoodsCabin(forest,loadModel){
  traveler.name='Rugged winter traveler';
  traveler.position.set(1.58,porchY,4.57);
  traveler.rotation.y=.06;
+ /* owner: he says "What's up? What are you doing out here?" when you walk up to him (his jaw follows the words) */
+ traveler.userData.zGreet={url:new URL('./north-woods-traveler-greet-v1.mp3',import.meta.url).href,r:5,step:.05,env:[0, 0, 0, 0.64, 0.91, 0.59, 0, 0.14, 0.98, 1, 0.5, 0.13, 0.0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.09, 0.36, 0.78, 0.71, 0.33, 0.41, 0.15, 0.22, 0.29, 0.1, 0.03, 0.47, 1, 1, 1, 0.62, 0.21, 0.25, 0.31, 0.31, 0.17, 0.01, 0, 0.21, 0.38, 0.24, 0.14, 0.07, 0.07, 0.16, 0.07]};
  root.add(traveler);
  let loaded=false,travelerLoaded=false;
  root.userData.ready=loadModel(new URL('./north-woods-cabin-v734.glb',import.meta.url).href).then(({scene})=>{
@@ -90,6 +92,8 @@ export function installNorthWoodsCabin(forest,loadModel){
   const leaningBounds=new T.Box3().setFromObject(lean);
   lean.position.y=-leaningBounds.min.y;
   traveler.add(lean);
+  /* owner: he breathes, looks round and turns his head to you (and talks when you walk up) */
+  try{globalThis.zAutoRig?.(scene)}catch(error){console.warn('North Woods traveler rig:',error)}
   travelerLoaded=true;
  }).catch(error=>console.warn('North Woods traveler:',error));
  const travelerX=site.x+traveler.position.x*cos+traveler.position.z*sin;

@@ -154,6 +154,8 @@ export function createAirfieldReception(root,{getPlayer,register,startJump,canTa
       }
      });
      staffFloor.add(scene);
+     /* owner: she breathes, looks round and turns her head to you */
+     try{globalThis.zAutoRig?.(scene)}catch(error){console.warn('Airfield attendant rig:',error)}
      actor=scene;
     }).catch(error=>console.warn('Airfield attendant model:',error));
    }

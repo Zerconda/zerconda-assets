@@ -54,6 +54,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
  // bones: aim a bone so its child lies along a world direction
  const _a=new THREE.Vector3(),_b=new THREE.Vector3(),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_q3=new THREE.Quaternion();
  function aim(bone,child,dir){if(!bone||!child||!bone.parent)return;bone.updateWorldMatrix(true,true);const cur=child.getWorldPosition(_a).sub(bone.getWorldPosition(_b));if(cur.lengthSq()<1e-10)return;cur.normalize();_q.setFromUnitVectors(cur,dir.clone().normalize());bone.getWorldQuaternion(_q2);bone.parent.getWorldQuaternion(_q3);bone.quaternion.copy(_q3.invert().multiply(_q.multiply(_q2)));bone.updateWorldMatrix(false,true)}
+ const SEATX=.74;/* owner: the cabin seats sit in from the curved wall, so feet rest on the flat floor */
  function boneMap(root){const m={};root.traverse(o=>{if(o.isBone)m[o.name.toLowerCase().replace(/^mixamorig:?/,'').replace(/^bip01_?/,'')]=o});const f=(...res)=>{for(const re of res)for(const k in m)if(re.test(k))return m[k];return null};
   const side=(s,S)=>({thigh:f(new RegExp('^'+s+'_thigh$'),new RegExp('^'+S+'upleg$'),new RegExp('^thigh_'+s+'$')),calf:f(new RegExp('^'+s+'_calf$'),new RegExp('^'+S+'leg$'),new RegExp('^calf_'+s+'$')),foot:f(new RegExp('^'+s+'_foot$'),new RegExp('^'+S+'foot$'),new RegExp('^foot_'+s+'$')),toe:f(new RegExp('^'+s+'_toe0$'),new RegExp('^'+S+'toebase$'),new RegExp('^ball_'+s+'$')),
    upper:f(new RegExp('^'+s+'_upperarm$'),new RegExp('^'+S+'arm$'),new RegExp('^upperarm_'+s+'$')),fore:f(new RegExp('^'+s+'_forearm$'),new RegExp('^'+S+'forearm$'),new RegExp('^lowerarm_'+s+'$')),hand:f(new RegExp('^'+s+'_hand$'),new RegExp('^'+S+'hand$'),new RegExp('^hand_'+s+'$'))});
@@ -414,7 +415,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
     S.stairsOut=Math.min(12,(S.stairsOut||0)+(S.t>3?dt*2.4:0));parkStairs(S.stairsOut);
     if(S.t>22&&(S.stairsOut||0)>=12){S.name='taxi';S.t=0;S.taxi=curve([[S.plane.x,S.plane.z],[S.plane.x-25,S.plane.z-2],[-95,-385],[-112,-405],[-160,-405],[RUNWAY_START+8,-405],[RUNWAY_START-6,-420],[RUNWAY_START-2,RUNWAY_Z-6],[RUNWAY_START+12,RUNWAY_Z]]);S.taxiLen=S.taxi.getLength();S.taxied=0;onMessage('Taxiing to runway 09')}
    }else if(S.name==='taxi'||S.name==='roll'||S.name==='climb'||S.name==='cruise'){
-    globalThis.zSkyAnim={speed:0,seated:true};const s=local(.86,FLOOR()-.35,3.6);p.x=s.x;p.z=s.z;
+    globalThis.zSkyAnim={speed:0,seated:true};const s=local(SEATX,FLOOR()-.35,3.6);p.x=s.x;p.z=s.z;
    }else if(S.name==='fall'){
     globalThis.zSkyAnim={speed:0};
     S.vel.y=Math.max(-52,S.vel.y-9.8*dt);S.vel.x*=1-dt*.35;S.vel.z*=1-dt*.35;
@@ -459,7 +460,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
     camera.position.set(S.avatar.x-Math.sin(S.avatar.yaw)*5.2,S.avatar.y+2.6,S.avatar.z-Math.cos(S.avatar.yaw)*5.2);camera.lookAt(S.avatar.x,S.avatar.y+1.3,S.avatar.z);
    }else if(['seat','taxi','roll','climb','cruise'].includes(S.name)){
     if(pack)pack.visible=false;/* owner: seated, the pack would poke through the seat back - only the straps show */
-    const s=local(.86,FLOOR()-.35,3.6);avatar.position.copy(s);SEATQ.setFromAxisAngle(v3.set(0,1,0),globalThis.zSeatYaw??0);avatar.quaternion.copy(craft.getWorldQuaternion(tmpQ)).multiply(SEATQ);
+    const s=local(SEATX,FLOOR()-.35,3.6);avatar.position.copy(s);SEATQ.setFromAxisAngle(v3.set(0,1,0),globalThis.zSeatYaw??0);avatar.quaternion.copy(craft.getWorldQuaternion(tmpQ)).multiply(SEATQ);
     /* owner: you stay in the cabin watching out of the windows while the plane taxis, takes off and climbs out */
     const moving=S.name==='taxi'||S.name==='roll'||S.name==='climb'||S.name==='cruise';S.camT=(S.camT||0)+(1/60);const cyc=moving?(S.camT%20):0;const outsideShot=moving&&cyc>13;   /* owner: every so often an outside shot of the jet moving */
     const inside=!outsideShot;/* owner: you see yourself in your seat in the plane; now and then a shot of the whole jet from outside */   /* owner: never floating - once airborne the camera always shows the jet */
@@ -468,9 +469,9 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
     {const cq=craft.getWorldQuaternion(tmpQ),fw=new THREE.Vector3(0,0,1).applyQuaternion(cq),upv=new THREE.Vector3(0,1,0).applyQuaternion(cq);avatar.updateMatrixWorld(true);
      if(!avatar.userData.zSkyB||!avatar.userData.zSkyB.pelvis?.parent){avatar.userData.zSkyB=boneMap(avatar)}
      const talking=!!(S.voice&&!S.voice.paused&&!S.voice.ended),tt=performance.now()/1000;
-     seatPose(avatar,avatar.userData.zSkyB,local(.86,2.2,3.6),fw,upv,local(0,FLOOR(),0).dot(upv),{t:tt,seed:.7,lookAt:talking?local(-.86,3.1,3.6):null});
+     seatPose(avatar,avatar.userData.zSkyB,local(SEATX,2.2,3.6),fw,upv,local(0,FLOOR(),0).dot(upv),{t:tt,seed:.7,lookAt:talking?local(-SEATX,3.1,3.6):null});
      if(!S.lapBelt&&S.name==='seat'&&S.t>.6){try{S.lapBelt=fitHarness(avatar,{lap:true})||1;if(S.harness?.parent){S.harness.removeFromParent();S.harness=fitHarness(avatar);S.harness?.traverse(o=>{if(/^Waist/.test(o.name))o.visible=false})/* owner: seated, the seat belt goes over the lap instead of the harness waist strap */}}catch(e){console.warn('belt',e);S.lapBelt=1}}
-        const I=craft.userData.instr;if(I?.userData.bones){I.position.set(0,0,0);I.quaternion.identity();I.updateMatrixWorld(true);seatPose(I,I.userData.bones,local(-.86,2.2,3.6),fw,upv,local(0,FLOOR(),0).dot(upv),{t:tt,seed:2.1,talking,vt:S.voice?.currentTime,lookAt:talking?local(.86,3.1,3.6):null});if(!I.userData.strapped&&I.children[0]){I.userData.strapped=1;try{fitHarness(I.children[0],{waist:false});fitHarness(I.children[0],{lap:true})}catch(e){console.warn('dave straps',e)}}}}
+        const I=craft.userData.instr;if(I?.userData.bones){I.position.set(0,0,0);I.quaternion.identity();I.updateMatrixWorld(true);seatPose(I,I.userData.bones,local(-SEATX,2.2,3.6),fw,upv,local(0,FLOOR(),0).dot(upv),{t:tt,seed:2.1,talking,vt:S.voice?.currentTime,lookAt:talking?local(SEATX,3.1,3.6):null});if(!I.userData.strapped&&I.children[0]){I.userData.strapped=1;try{fitHarness(I.children[0],{waist:false});fitHarness(I.children[0],{lap:true})}catch(e){console.warn('dave straps',e)}}}}
     // chase camera off the right wing
     {const ci=craft.getObjectByName('Executive jet cabin (inside view)'),ex=craft.userData.jet;if(ci)ci.visible=inside;if(ex)ex.visible=!inside}if(apronStairs)apronStairs.visible=!inside;/* owner: the stairway never shows inside the cabin */
     if(inside){const eye=local(.25,FLOOR()+1.72,6.05);camera.position.copy(eye);const yw=Math.PI+cabinLook.yaw,pt=-.3+cabinLook.pitch;camera.lookAt(local(.25+Math.sin(yw)*2*Math.cos(pt),FLOOR()+1.72+Math.sin(pt)*2,6.05+Math.cos(yw)*2*Math.cos(pt)))}

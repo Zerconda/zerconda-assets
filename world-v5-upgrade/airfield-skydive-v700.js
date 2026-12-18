@@ -65,6 +65,24 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
   const B=boneMap(avatar);avatar.updateMatrixWorld(true);const q=avatar.getWorldQuaternion(new THREE.Quaternion()),up=new THREE.Vector3(0,1,0).applyQuaternion(q),fwd=new THREE.Vector3(0,0,1).applyQuaternion(q),down=up.clone().negate();
   for(const k of['L','R']){const b=B[k];if(!b.thigh||!b.calf||!b.foot)continue;aim(b.thigh,b.calf,down.clone().addScaledVector(fwd,.12));aim(b.calf,b.foot,down.clone().addScaledVector(fwd,-.06));if(b.toe)aim(b.foot,b.toe,fwd.clone().addScaledVector(down,.5))}
   if(B.spine1&&B.spine3)aim(B.spine1,B.spine3,up)}
+ // owner: free fall is belly to earth in the skydiver's "box": back arched, head up, arms out with elbows bent and hands by the head, knees bent with the shins raised
+ function fallPose(avatar,t){
+  const B=boneMap(avatar);if(!B.pelvis||!B.neck)return;avatar.updateMatrixWorld(true);const q=avatar.getWorldQuaternion(new THREE.Quaternion()),up=new THREE.Vector3(0,1,0).applyQuaternion(q),fwd=new THREE.Vector3(0,0,1).applyQuaternion(q),back=fwd.clone().negate();
+  const w=Math.sin(t*7.3)*.04,w2=Math.sin(t*5.1+1)*.05;/* the wind ruffles the limbs a little */
+  if(B.spine1&&B.spine3)aim(B.spine1,B.spine3,up.clone().addScaledVector(back,.22));
+  if(B.neck&&B.head)aim(B.neck,B.head,up.clone().addScaledVector(back,.55));
+  const nk=B.neck.getWorldPosition(new THREE.Vector3()),pv=B.pelvis.getWorldPosition(new THREE.Vector3());
+  const flat=v=>v.addScaledVector(up,-v.dot(up)).addScaledVector(fwd,-v.dot(fwd)).normalize();
+  for(const k of['L','R']){const b=B[k];
+   if(b.upper&&b.fore&&b.hand){const out=flat(b.upper.getWorldPosition(new THREE.Vector3()).sub(nk));
+    aim(b.upper,b.fore,out.clone().multiplyScalar(.9).addScaledVector(up,.28).addScaledVector(back,.12+w));
+    aim(b.fore,b.hand,up.clone().multiplyScalar(.95).addScaledVector(out,.18).addScaledVector(back,.08));
+    const tip=b.hand.children.find(c=>c.isBone);if(tip)aim(b.hand,tip,up.clone().addScaledVector(out,.1))}
+   if(b.thigh&&b.calf&&b.foot){const out=flat(b.thigh.getWorldPosition(new THREE.Vector3()).sub(pv));
+    aim(b.thigh,b.calf,up.clone().multiplyScalar(-.92).addScaledVector(out,.32).addScaledVector(back,.1));
+    aim(b.calf,b.foot,back.clone().multiplyScalar(.78).addScaledVector(up,-.6).addScaledVector(out,.12+w2));
+    if(b.toe)aim(b.foot,b.toe,up.clone().multiplyScalar(-.75).addScaledVector(back,.55))}}
+ }
  // owner: under the canopy both hands are up on the steering toggles; the side you turn toward pulls down
  function canopyArms(avatar,pull){
   const B=boneMap(avatar);if(!B.L.upper||!B.R.upper||!B.neck)return null;avatar.updateMatrixWorld(true);
@@ -484,11 +502,11 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
    }else if(S.name==='fall'||S.name==='canopy'){
     if(pack)pack.visible=true;
     avatar.position.set(S.pos.x,S.pos.y,S.pos.z);
-    const yaw=Math.atan2(S.vel?.x??0,S.vel?.z??1);avatar.rotation.set(S.name==='fall'?-1.25:0,S.name==='fall'?yaw:(S.yaw||0),S.name==='canopy'?-((S.bank||0)+(S.sway||0))*.6:0,'YXZ');
+    const yaw=Math.atan2(S.vel?.x??0,S.vel?.z??1);avatar.rotation.set(S.name==='fall'?1.42*Math.min(1,(S.t||0)/.9)/* owner: belly to earth (rolls over as he leaves the door) */:0,S.name==='fall'?yaw:(S.yaw||0),S.name==='canopy'?-((S.bank||0)+(S.sway||0))*.6:0,'YXZ');
     if(S.name==='canopy'){
      /* runs after the game's own animation each frame, so the pose sticks: legs hanging straight, hands up on the toggles */
      poseHook=()=>{try{if(stage!==S)return;hangLegs(avatar);const hs=canopyArms(avatar,S.pull);/* the risers end in his hands */if(hs&&hs.L&&hs.R&&chute&&!S.landAt){chute.position.y=Math.max(hs.L.y,hs.R.y)-.03;chute.updateMatrixWorld(true)}avatar.updateMatrixWorld(true)}catch(e){console.warn('canopy pose',e)}}}
-    else if(S.name==='fall')poseHook=()=>{try{if(stage===S){hangLegs(avatar);avatar.updateMatrixWorld(true)}}catch(e){}};
+    else if(S.name==='fall')poseHook=()=>{try{if(stage===S){fallPose(avatar,S.t||0);avatar.updateMatrixWorld(true)}}catch(e){}};
     const cy=S.name==='fall'?S.pos.y+6:S.pos.y+3.4,cd=S.name==='fall'?7:12;
     camera.position.set(S.pos.x-Math.sin(avatar.rotation.y)*cd,cy,S.pos.z-Math.cos(avatar.rotation.y)*cd);camera.lookAt(S.pos.x,S.pos.y+(S.name==='fall'?0:3.6),S.pos.z);
    }

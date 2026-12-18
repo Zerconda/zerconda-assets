@@ -169,7 +169,7 @@ export function startMobilePlaza() {
   profileButton.disabled = true;
   clearInput();
   try {
-   const { openMobileProfile } = await import('./mobile-plaza-profile.js?v=20261208-v203');
+   const { openMobileProfile } = await import('./mobile-plaza-profile.js?v=20261208-v204');
    if (stopped) return;
    profileOpen = true;
    await openMobileProfile({ renderer, onClose() {

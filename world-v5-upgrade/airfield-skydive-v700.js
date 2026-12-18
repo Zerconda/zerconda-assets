@@ -81,6 +81,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
    aim(b.upper,b.fore,El.clone().sub(Sh));aim(b.fore,b.hand,T.clone().sub(b.fore.getWorldPosition(new THREE.Vector3())));
    b.hand.updateWorldMatrix(true,false);hands[k]=b.hand.getWorldPosition(new THREE.Vector3())}
   return hands}
+ /* loudness of the instructor's voice, 25 steps a second (0-9), for his lips */const DAVE_JAW="0000000000147998766898634777654578764200000000025788877665468885225666752377411245455677666545655578763101466666421354553237987656788631000000000000157887446788887665567886422467753443465554322577777788852366556655434567775200000000000000025888657622553357888877778876410026620258874100000000000002687536766547888741256777666778765554334554323798741000000000000001588877778752269962367666777545435788776666764356677422566656788642114666667776666665566665577774200000000000001378877741000000001368645436986310000000000000000";
  function seatPose(root,B,seat,fwd,up,floorY,life){
   if(!B?.pelvis)return;root.updateWorldMatrix(true,true);
   const ST=globalThis.zSeatTune||{};const want=seat.clone().addScaledVector(fwd,ST.hipZ??.035),pel=B.pelvis.getWorldPosition(new THREE.Vector3());let lbE=.46;{const b=B.L;if(b?.calf&&b?.foot)lbE=b.calf.getWorldPosition(new THREE.Vector3()).distanceTo(b.foot.getWorldPosition(new THREE.Vector3()))}want.addScaledVector(up,floorY+(ST.hipY??.545)-want.dot(up));/* owner: hips on the cushion so the thighs lie flat on it *//* owner: down on the leather cushion (0.45 m) and back in the seat */
@@ -99,14 +100,18 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
    const kw=b.calf.getWorldPosition(new THREE.Vector3());const hgt=Math.max(.05,kw.dot(up)-(floorY+(ST.ankle??.09)));const T=kw.clone().addScaledVector(fwd,Math.sqrt(Math.max(0,lb*lb-hgt*hgt))+(ST.shinFwd??0)).addScaledVector(down,hgt);/* the foot lands flat on the floor */
    aim(b.calf,b.foot,T.clone().sub(kw));
    if(b.toe)aim(b.foot,b.toe,fwd.clone().addScaledVector(down,ST.toe??.12));
-   if(b.upper&&b.fore&&b.hand){/* owner: relaxed - upper arms hang by the body, hands rest on the thighs */
+   if(b.upper&&b.fore&&b.hand){/* owner: like a real jumper - elbows bent down by the sides, hands holding the harness straps in front of the chest (never arms hanging straight) */
     const sh=b.upper.getWorldPosition(new THREE.Vector3()),ua=sh.distanceTo(b.fore.getWorldPosition(new THREE.Vector3())),fa=b.fore.getWorldPosition(new THREE.Vector3()).distanceTo(b.hand.getWorldPosition(new THREE.Vector3())),sgn=Math.sign(sh.clone().sub(seat).dot(side))||1;
-    const kn=b.calf.getWorldPosition(new THREE.Vector3());const hd=kn.clone().addScaledVector(fwd,-(ST.handBack??.03)).addScaledVector(up,ST.handUp??.085).addScaledVector(side,sgn*(ST.handOut??.03));
+    /* hands rest on the thighs near the hips when the arms reach; if not (short arms, long body) they hold the harness straps at the chest */
+    const hp=b.thigh.getWorldPosition(new THREE.Vector3()),kp=b.calf.getWorldPosition(new THREE.Vector3());
+    let hd=hp.clone().lerp(kp,ST.thighAt??.42).addScaledVector(up,ST.thighUp??.10).addScaledVector(side,-sgn*(ST.thighIn??.015));const onLap=hd.distanceTo(sh)<=(ua+fa)*(ST.reach??.96);
+    if(!onLap)hd=sh.clone().addScaledVector(side,-sgn*(ST.gripIn??.045)).addScaledVector(down,ST.gripDown??.17).addScaledVector(fwd,ST.gripFwd??.12);
+    else{const dd=hd.clone().sub(sh);if(dd.length()>(ua+fa)*.93)hd=sh.clone().addScaledVector(dd.normalize(),(ua+fa)*.93)}
     {const d=hd.clone().sub(sh);let L=d.length();const dn=d.clone().normalize();L=Math.min(L,(ua+fa)*.999);const ca=Math.max(-1,Math.min(1,(ua*ua+L*L-fa*fa)/(2*ua*L))),sa=Math.sqrt(1-ca*ca);
-     const pole=side.clone().multiplyScalar(sgn*(ST.poleOut??1)).addScaledVector(down,ST.poleDown??.7).addScaledVector(fwd,-(ST.poleBack??.35));pole.addScaledVector(dn,-pole.dot(dn)).normalize();
+     const pole=side.clone().multiplyScalar(sgn*(ST.poleOut??(onLap?.8:.45))).addScaledVector(down,ST.poleDown??(onLap?.6:1)).addScaledVector(fwd,-(ST.poleBack??(onLap?.5:.25)));pole.addScaledVector(dn,-pole.dot(dn)).normalize();
      const el=sh.clone().addScaledVector(dn,ua*ca).addScaledVector(pole,ua*sa);/* elbow bends out and down toward the armrest */
      aim(b.upper,b.fore,el.clone().sub(sh));aim(b.fore,b.hand,hd.clone().sub(b.fore.getWorldPosition(new THREE.Vector3())))}
-    {const tip=b.hand.children.find(c=>c.isBone);if(tip)aim(b.hand,tip,fwd.clone().addScaledVector(down,ST.finger??.75).addScaledVector(side,-sgn*.08))}}}
+    {const tip=b.hand.children.find(c=>c.isBone);if(tip)aim(b.hand,tip,onLap?fwd.clone().addScaledVector(down,.55).addScaledVector(side,-sgn*.12):up.clone().multiplyScalar(.8).addScaledVector(fwd,.35).addScaledVector(side,-sgn*.35))/* on the lap the fingers lie forward over the thigh; on the strap they wrap round it */}}}
   // alive: breathing, and a casual look around (or at whoever is talking)
   if(life&&B.head&&B.neck){const t=life.t,lookAt=life.lookAt;let yaw=Math.sin(t*.31+life.seed)*.35+Math.sin(t*.83+life.seed*2)*.12,pitch=Math.sin(t*.47+life.seed)*.06;
    if(lookAt){const hp=B.head.getWorldPosition(new THREE.Vector3());const v=lookAt.clone().sub(hp);yaw=Math.atan2(v.dot(side),v.dot(fwd))*.8+Math.sin(t*1.3)*.05;pitch=Math.atan2(v.dot(up),Math.hypot(v.dot(side),v.dot(fwd)))*.6}
@@ -119,7 +124,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
    const rest=root.getWorldQuaternion(new THREE.Quaternion()).multiply(B.head.userData.zRest);
    B.head.quaternion.copy(pw.invert().multiply(q.multiply(rest)));B.head.updateWorldMatrix(false,true);
    if(B.spine2){const br=Math.sin(t*1.6+life.seed)*.012;B.spine2.rotateX(br)}
-   if(B.jaw){B.jaw.rotation.x=life.talking?(.05+.06*Math.abs(Math.sin(t*11)*Math.sin(t*4.3+1))):0}}
+   if(B.jaw){/* owner: his lips move with the actual words - open on the sounds, closed in the pauses */const e=life.talking&&life.vt!=null?(+DAVE_JAW[Math.floor(life.vt*25)]||0)/9:0,tg=Math.pow(e,1.2)*.085;B.jaw.userData.a=(B.jaw.userData.a||0)+(tg-(B.jaw.userData.a||0))*.45;B.jaw.rotation.x=B.jaw.userData.a}}
  }
  // The instructor model is one solid scan (no skeleton). Give it one: copy the skin weights from a game
  // character posed the same way (arms down), so the owner's model itself can sit in a seat.
@@ -235,7 +240,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
   addJet(g);
   const cab=g.getObjectByName('Executive jet cabin (inside view)')||g;
   /* the cabin itself has the back row and rear wall */
-  /* owner: Dave (the skydive instructor) is his own rigged character, seated properly beside you */loader.loadAsync(ASSET('skydive-dave-v3.glb')).then(gl=>{const m=skClone(gl.scene);m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;/* owner: no sparkle - plain matte material with just his colours */o.material=new THREE.MeshLambertMaterial({map:o.material.map});/* no shine at all, even at grazing angles */}});m.scale.setScalar(.97);/* the file is already in metres (1.9 m tall) */const G=new THREE.Group();G.name='Skydive instructor Dave';G.add(m);G.userData.bones=boneMap(m);cab.add(G);g.userData.instr=G}).catch(e=>console.warn('instructor',e));
+  /* owner: Dave (the skydive instructor) is his own rigged character, seated properly beside you */loader.loadAsync(ASSET('skydive-dave-v4.glb')).then(gl=>{const m=skClone(gl.scene);m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;/* owner: no sparkle - plain matte material with just his colours; the inside of his mouth stays dark */o.material=o.material?.name==='mouth'?new THREE.MeshLambertMaterial({color:0x0b0506}):new THREE.MeshLambertMaterial({map:o.material.map});/* no shine at all, even at grazing angles */}});m.scale.setScalar(.97);/* the file is already in metres (1.9 m tall) */const G=new THREE.Group();G.name='Skydive instructor Dave';G.add(m);G.userData.bones=boneMap(m);cab.add(G);g.userData.instr=G}).catch(e=>console.warn('instructor',e));
   return g;
  }
  const local=(lx,ly,lz)=>craft.localToWorld(v3.set(lx,ly,lz)).clone();
@@ -453,7 +458,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
      const talking=!!(S.voice&&!S.voice.paused&&!S.voice.ended),tt=performance.now()/1000;
      seatPose(avatar,avatar.userData.zSkyB,local(.86,2.2,3.6),fw,upv,local(0,FLOOR(),0).dot(upv),{t:tt,seed:.7,lookAt:talking?local(-.86,3.1,3.6):null});
      if(!S.lapBelt&&S.name==='seat'&&S.t>.6){try{S.lapBelt=fitHarness(avatar,{lap:true})||1;if(S.harness?.parent){S.harness.removeFromParent();S.harness=fitHarness(avatar)}}catch(e){console.warn('belt',e);S.lapBelt=1}}
-        const I=craft.userData.instr;if(I?.userData.bones){I.position.set(0,0,0);I.quaternion.identity();I.updateMatrixWorld(true);seatPose(I,I.userData.bones,local(-.86,2.2,3.6),fw,upv,local(0,FLOOR(),0).dot(upv),{t:tt,seed:2.1,talking,lookAt:talking?local(.86,3.1,3.6):null});if(!I.userData.strapped&&I.children[0]){I.userData.strapped=1;try{fitHarness(I.children[0],{lap:true})}catch(e){console.warn('dave straps',e)}}}}
+        const I=craft.userData.instr;if(I?.userData.bones){I.position.set(0,0,0);I.quaternion.identity();I.updateMatrixWorld(true);seatPose(I,I.userData.bones,local(-.86,2.2,3.6),fw,upv,local(0,FLOOR(),0).dot(upv),{t:tt,seed:2.1,talking,vt:S.voice?.currentTime,lookAt:talking?local(.86,3.1,3.6):null});if(!I.userData.strapped&&I.children[0]){I.userData.strapped=1;try{fitHarness(I.children[0],{lap:true})}catch(e){console.warn('dave straps',e)}}}}
     // chase camera off the right wing
     {const ci=craft.getObjectByName('Executive jet cabin (inside view)'),ex=craft.userData.jet;if(ci)ci.visible=inside;if(ex)ex.visible=!inside}if(apronStairs)apronStairs.visible=!inside;/* owner: the stairway never shows inside the cabin */
     if(inside){const eye=local(.25,FLOOR()+1.72,6.05);camera.position.copy(eye);const yw=Math.PI+cabinLook.yaw,pt=-.3+cabinLook.pitch;camera.lookAt(local(.25+Math.sin(yw)*2*Math.cos(pt),FLOOR()+1.72+Math.sin(pt)*2,6.05+Math.cos(yw)*2*Math.cos(pt)))}

@@ -360,7 +360,11 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
   onMessage('Touchdown · Welcome back to North Airfield');
  }
 
- function placeCraft(pl){craft.position.set(pl.x,pl.y||0,pl.z);craft.rotation.set(0,0,0);craft.rotateY(pl.yaw);craft.rotateX(-(pl.pitch||0));craft.rotateZ(pl.roll||0);craft.updateMatrixWorld(true)}
+ /* owner: on the ground the jet's tyres sit on the real surface under them (apron, taxiway, runway) - never sunk into it */
+ const gCache=new Map(),gRay=new THREE.Raycaster();let gField=null;
+ function groundAt(x,z){const k=Math.round(x)+','+Math.round(z);if(gCache.has(k))return gCache.get(k);let y=0;try{if(!gField){let r=craft;while(r?.parent)r=r.parent;gField=r?.getObjectByName('Zerconda North Airfield')||null}if(gField){gRay.set(new THREE.Vector3(Math.round(x),3,Math.round(z)),new THREE.Vector3(0,-1,0));gRay.far=4;const h=gRay.intersectObject(gField,true).find(i=>i.object.visible);if(h)y=Math.max(0,Math.min(.5,h.point.y))}}catch(e){}if(gCache.size>4000)gCache.clear();gCache.set(k,y);return y}
+ function gearGround(pl){const c=Math.cos(pl.yaw),s2=Math.sin(pl.yaw);let m=0;for(const [gx,gz] of [[0,7.58],[2.1,-3.84],[-2.1,-3.84]]){const wx=pl.x+gx*c+gz*s2,wz=pl.z-gx*s2+gz*c;m=Math.max(m,groundAt(wx,wz))}return m}
+ function placeCraft(pl){craft.position.set(pl.x,(pl.y||0)+((pl.y||0)<.5?gearGround(pl)-.004:0),pl.z);craft.rotation.set(0,0,0);craft.rotateY(pl.yaw);craft.rotateX(-(pl.pitch||0));craft.rotateZ(pl.roll||0);craft.updateMatrixWorld(true)}
 
  return {
   get active(){return stage!==null&&stage.name!=='walk'},

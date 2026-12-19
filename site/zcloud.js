@@ -1,7 +1,7 @@
 // Zerconda game saves: everything the game keeps for the signed-in player is saved online under their user ID
 // (Supabase table player_saves) and comes back on any device. Map marks are combined by id, never replaced;
 // other settings take the newest copy. Nothing is uploaded until the online copy has been read.
-import {enabled, getSave, putSave, freshToken, readSession, authSignIn, authUpdate, setProfileName, tokens, writeSession} from "./zsupa.js?v=1";
+import {enabled, getSave, putSave, freshToken, readSession, authSignIn, authUpdate, setProfileName, tokens, writeSession, myStatus, missingFn, STATUS_TEXT, authLogout} from "./zsupa.js?v=2";
 
 const STAMP = "zerconda.account.cloud-stamp.v1";
 const SKIP = /^zerconda(\.account|\.handoff|\.admin\.|-shared-avatars$|-gunshot-sound$)/;
@@ -57,8 +57,25 @@ function push(force = false, keepalive = false) {
 let soon = 0;
 const pushSoon = () => { clearTimeout(soon); soon = setTimeout(() => push(), 1200); };
 
+/* owner: a player who isn't approved yet, or whose account Admin locked, can't play signed in */
+async function checkApproved() {
+  const s = readSession(); if (!s?.sb || s.admin) return true;
+  const t = await freshToken(); if (!t) return true;
+  let st; try { st = await myStatus(t.access_token); } catch (e) { return true; }
+  if (st === "approved") return true;
+  authLogout(t.access_token); writeSession(null);
+  const d = document.createElement("div");
+  d.setAttribute("role", "alertdialog");
+  d.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:#050b14e6;color:#eef3fa;font:16px/1.5 system-ui";
+  d.innerHTML = '<div style="max-width:420px;margin:16px;padding:24px;border-radius:16px;background:#0f1a2b;border:1px solid #2a4266;text-align:center"><h2 style="margin:0 0 10px;font-size:22px">Account not active</h2><p style="margin:0 0 18px;color:#c6d3e4"></p><a href="../index.html" style="display:inline-block;padding:11px 22px;border-radius:999px;background:#f0b44a;color:#1b1205;font-weight:800;text-decoration:none">Back to the home page</a></div>';
+  d.querySelector("p").textContent = STATUS_TEXT[st] || STATUS_TEXT.pending;
+  document.body.append(d);
+  return false;
+}
+
 async function start() {
   if (!enabled || !readSession()?.sb) return;
+  if (!await checkApproved()) return;
   try { await pull(); } catch (e) { lastError = String(e?.message || e); console.warn("Zerconda save: could not read the online copy", e); setTimeout(start, 15000); return; }
   clearInterval(timer); timer = setInterval(() => push(), 15000);
 }

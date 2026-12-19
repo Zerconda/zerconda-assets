@@ -29,6 +29,19 @@ export function putSave(tok, uid, state, keepalive = false) {
   return call("/rest/v1/player_saves?on_conflict=id", {method: "POST", tok, keepalive: keepalive && !big, headers: {Prefer: "resolution=merge-duplicates,return=minimal"}, body});
 }
 
+// Account approval (owner: new players wait for Admin to approve them; Admin can lock an account)
+export const rpc = (name, body, tok) => call("/rest/v1/rpc/" + name, {method: "POST", tok, body: body || {}});
+export const myStatus = tok => rpc("my_account_status", {}, tok);
+export const adminListUsers = tok => rpc("admin_list_users", {}, tok);
+export const adminSetStatus = (tok, target, status) => rpc("admin_set_user_status", {target, new_status: status}, tok);
+/** True when the server does not have the approval functions yet (then nobody is blocked). */
+export const missingFn = e => e && (e.status === 404 || e.code === "PGRST202");
+export const STATUS_TEXT = {
+  pending: "Your account is waiting for Admin approval. You can log in as soon as it's approved.",
+  rejected: "This account wasn't approved. Use Contact Us if you think this is a mistake.",
+  locked: "This account is locked. Use Contact Us if you think this is a mistake."
+};
+
 export function readSession() { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch { return null; } }
 export function writeSession(s) { try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch {} }
 /** A valid access token for the signed-in player (refreshed when it is about to expire), or null. */

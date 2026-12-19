@@ -65,7 +65,7 @@ form.contact button{justify-self:start;font:inherit;font-weight:800;padding:11px
 <script type="module">
 // Private inbox. The database only lets accounts listed as site admins read, mark or delete these messages;
 // everyone else gets an empty list, even if they find this page.
-import {authSignIn, tokens, freshToken} from "./site/zsupa.js?v=1";
+import {authSignIn, tokens, freshToken} from "./site/zsupa.js?v=2";
 import {SUPABASE_URL as U, SUPABASE_ANON_KEY as K} from "./site/zerconda-config.js?v=2";
 const $ = id => document.getElementById(id);
 let tok = null, mine = null; // a sign-in made on this page lives only in memory, not in the browser's storage

@@ -2,7 +2,7 @@
 // Every player's user ID is their Supabase account ID; the game saves everything under it.
 // Admin (support@zerconda.com) also signs in here: the game's built-in Admin check grants Admin powers,
 // and the same email + password sign in to Supabase so Admin's game is saved online like everyone's.
-import {authSignUp, authSignIn, authUpdate, authLogout, setProfileName, tokens, readSession, writeSession, freshToken, SESSION_KEY} from "./zsupa.js?v=1";
+import {authSignUp, authSignIn, authUpdate, authLogout, setProfileName, tokens, readSession, writeSession, freshToken, SESSION_KEY, myStatus, missingFn, STATUS_TEXT} from "./zsupa.js?v=2";
 export {SESSION_KEY};
 
 const enc = new TextEncoder();
@@ -24,6 +24,7 @@ const friendly = e => {
   if (/email not confirmed/i.test(m)) return "Please confirm your email first (check your inbox), then log in.";
   if (/already registered|already been registered|user already exists/i.test(m)) return "That email already has an account. Log in instead.";
   if (/rate limit|too many/i.test(m)) return "Too many tries. Please wait a minute and try again.";
+  if (/banned/i.test(m)) return STATUS_TEXT.locked;
   return m || "Something went wrong. Please try again.";
 };
 
@@ -41,10 +42,18 @@ export async function signUp(email, password, name) {
   if (email === ADMIN.email) return signIn(email, password);
   let r; try { r = await authSignUp(email, password, String(name || nameFrom(email)).slice(0, 24)); } catch (e) { throw Error(friendly(e)); }
   const t = tokens(r);
-  if (!t) throw Error("Account created! Check your email to confirm it, then log in.");
+  if (!t) throw Error("Account created! Check your email to confirm it. Admin will then approve your account, and you can log in.");
   const user = r.user || {};
+  const st = await statusOf(t);
+  if (st !== "approved") { authLogout(t.access_token); throw Error("Account created! " + STATUS_TEXT.pending); }
   writeSession({email, id: user.id || t.uid, name: user.user_metadata?.display_name || nameFrom(email), admin: false, sb: t, since: Date.now()});
   return current();
+}
+
+/** The account's approval status from the server ("approved" when the server has no approval check yet). */
+async function statusOf(t) {
+  try { return String(await myStatus(t.access_token) || "pending"); }
+  catch (e) { if (missingFn(e)) return "approved"; throw Error(friendly(e)); }
 }
 
 export async function signIn(email, password) {
@@ -63,6 +72,7 @@ export async function signIn(email, password) {
     throw Error(friendly(e));
   }
   const t = tokens(r), user = r.user || {};
+  if (!admin) { const st = await statusOf(t); if (st !== "approved") { authLogout(t.access_token); throw Error(STATUS_TEXT[st] || STATUS_TEXT.pending); } }
   writeSession(admin
     ? {email, id: ADMIN_USER_ID, name: "Admin", admin: true, akey: admin.akey, sb: t, since: Date.now()}
     : {email, id: user.id || t.uid, name: user.user_metadata?.display_name || nameFrom(email), admin: false, sb: t, since: Date.now()});

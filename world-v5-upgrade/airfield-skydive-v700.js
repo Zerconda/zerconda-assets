@@ -48,7 +48,7 @@ export function createAirfieldSkydive(scene,getPlayer,stop,onMessage,{plane=null
  function placeStopPose(){stopPose.position.set(stopX(),0,stopZ());stopPose.rotation.set(0,-Math.PI/2,0);stopPose.updateMatrixWorld(true)}
  const STAIRS_AT=new THREE.Vector3(3.5,1.72,DOORZ);/* owner: stairway right up against the plane */
  const FOOT=()=>{placeStopPose();return stopPose.localToWorld(new THREE.Vector3(6.15,0,DOORZ))};
- loader.loadAsync(ASSET('boarding-stairs-v2.glb')).then(g=>{const st=g.scene;st.traverse(o=>{if(o.isMesh){o.geometry.computeVertexNormals();o.material=new THREE.MeshStandardMaterial({color:0xb0b5b9,metalness:.45,roughness:.45});o.castShadow=true;o.receiveShadow=true}});
+ loader.loadAsync(ASSET('boarding-stairs-v3.glb')).then(g=>{const st=g.scene;st.traverse(o=>{if(o.isMesh){o.geometry.computeVertexNormals();o.material=new THREE.MeshStandardMaterial({color:0xb0b5b9,metalness:.45,roughness:.45});o.castShadow=true;o.receiveShadow=true}});
   const h=new THREE.Group();h.name='Apron airstairs (Challenger 350)';h.userData.distanceManaged=true;st.rotation.y=Math.PI;st.scale.setScalar(2.45);h.add(st);scene.add(h);apronStairs=h;parkStairs(0);try{buildStairGrid()}catch(e){console.warn('stair grid',e)}}).catch(e=>console.warn('stairs',e));
  function parkStairs(out){if(!apronStairs)return;apronStairs.visible=true;placeStopPose();const p=stopPose.localToWorld(STAIRS_AT.clone().add(new THREE.Vector3(out,0,0)));apronStairs.position.set(p.x,p.y-1.72,p.z);apronStairs.quaternion.copy(stopPose.quaternion);apronStairs.position.y=0;apronStairs.children[0].position.y=1.63;/* owner: casters on the ground */apronStairs.updateMatrixWorld(true)}
  // bones: aim a bone so its child lies along a world direction

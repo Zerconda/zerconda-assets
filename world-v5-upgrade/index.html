@@ -142,12 +142,12 @@ if(document.documentElement.dataset.zercondaMode==='full'&&document.documentElem
 
 </script>
 <script type="module">
-const ZRUNTIME='./world-runtime-v767.js?v=20261208-v256';
+const ZRUNTIME='./world-runtime-v767.js?v=20261208-v257';
 async function loadTown(){
  if(document.documentElement.dataset.zercondaMode==='plaza'){
   window.zercondaBootGraphics('reduced (mobile plaza)');
   window.zercondaBootStage('Opening the mobile plaza');
-  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261208-v256');
+  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261208-v257');
   startMobilePlaza();
   return;
  }

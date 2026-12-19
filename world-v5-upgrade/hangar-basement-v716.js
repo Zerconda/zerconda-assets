@@ -17,7 +17,7 @@ export function cutHangarStairOpening(material,{terrain=false}={}){
  const key=material.customProgramCacheKey();
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
-  const bounds=terrain?{...stairRun,west:lowerLanding.west}:shaft;
+  const bounds=terrain?{...stairRun,west:shaft.west}:{...shaft,west:shaft.west-.6};/* the sealed ledge behind the far end wall has no floor to peek through *//* owner: outside hangar 3 the lawn and pavement stay whole over the buried end of the stairs */
   shader.vertexShader=shader.vertexShader
    .replace('#include <common>','#include <common>\nvarying vec3 hangarStairWorld;')
    .replace('#include <project_vertex>', `vec4 stairLocal=vec4(transformed,1.0);
@@ -184,7 +184,7 @@ export function buildHangarBasement(scene,{getPlayer,getCamera,getCanvas,registe
   const width=run/stepCount;
   const thickness=y-bottom+.22;
   box(root,'Solid concrete stair and riser',width+.002,thickness,shaft.south-shaft.north,east-width/2,y-thickness/2,centerZ,stone);
-  box(root,'Stair tread nosing',.047,.025,shaft.south-shaft.north-.10,east-.027,y+.008,centerZ,edge);
+  box(root,'Stair tread nosing',.047,.025,shaft.south-shaft.north-.10,east-.027,y+.008,centerZ,edge).receiveShadow=false;
  }
  // Continuous retaining walls and a full-width landing complete the turn.
  const stairWidth=shaft.south-shaft.north;
@@ -207,12 +207,16 @@ export function buildHangarBasement(scene,{getPlayer,getCamera,getCanvas,registe
  box(root,'Top step nosing',.06,.03,shaft.south-shaft.north-.06,shaft.east-.03,top-.005,centerZ,stone);
  // Owner: the stairwell is enclosed - walls rise from both sides of the flight to the bookshelf wall's height, with a ceiling.
  {const x0=-269.93,x1=partition-.82,H=5.7;
-  for(const z of [shaft.north-.09,shaft.south+.09])box(root,'Stairwell enclosure wall',x1-x0,H,.18,(x0+x1)/2,top+H/2,z,neutral);
+  for(const z of [shaft.north-.09,shaft.south+.09])box(root,'Stairwell enclosure wall',x1-x0,H-.03,.18,(x0+x1)/2,top+.03+(H-.03)/2,z,neutral);
   box(root,'Stairwell enclosure ceiling',x1-x0,.16,shaft.south-shaft.north+.36,(x0+x1)/2,top+H+.08,centerZ,neutral);}
+ // Owner: from the stairs you never see outside - a solid ceiling closes the buried end under the sidewalk, and a riser closes the hangar floor edge at the far end of the opening.
+ {const w0=northWest,w1=shaft.west,yT=-.025,yB=-.34;
+  box(root,'Buried stair ceiling',w1-w0,yT-yB,stairWidth+.36,(w0+w1)/2,(yT+yB)/2,centerZ,neutral);
+  const yC=top+5.7+.08;box(root,'Stairwell far end wall',.18,yC-yB,stairWidth+.36,shaft.west-.085,(yC+yB)/2,centerZ,neutral);}
  box(root,'Solid concrete turning landing',lowerLanding.east-lowerLanding.west,.23,stairWidth+.18,
   (lowerLanding.east+lowerLanding.west)/2,bottom-.115,centerZ+.09,stone);
- box(root,'Stair handrail',Math.hypot(run,top-bottom),.055,.05,
-  (shaft.east+lowerLanding.east)/2,retainY+.93,shaft.north+.14,brass).rotation.z=Math.atan2(top-bottom,run);
+ {const rail=box(root,'Stair handrail',Math.hypot(run,top-bottom),.055,.05,
+  (shaft.east+lowerLanding.east)/2,retainY+.93,shaft.north+.14,brass);rail.rotation.z=Math.atan2(top-bottom,run);rail.receiveShadow=false;}
  const stairLights=new T.Group();
  stairLights.visible=false;root.add(stairLights);
  for(const [x,y] of [[-270.95,-2.7],[-268.7,-2.1],[-266.8,-1.45],[-265.12,-.35]]){

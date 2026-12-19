@@ -137,24 +137,48 @@ export function finishJetHangar(hangar){
   }
  });
  doorSurface.colorSpace=T.SRGBColorSpace;
+ // Owner: the big sectional door opens and closes - it rolls up behind the header (anything above it is not drawn).
+ const door=new T.Group();door.name='Hangar 3 sectional door';door.userData.zKeepShown=true;shell.add(door);
+ const doorBatches=new Map();
+ const dput=(w,h,d,x,y,z,material)=>{const geometry=new T.BoxGeometry(w,h,d).toNonIndexed();geometry.translate(x,y,z);if(!doorBatches.has(material))doorBatches.set(material,[]);doorBatches.get(material).push(geometry)};
+ const rollUp=m=>{const prev=m.onBeforeCompile;m.onBeforeCompile=(sh,r)=>{prev&&prev(sh,r);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float zDoorY;').replace('#include <project_vertex>','zDoorY=(modelMatrix*vec4(transformed,1.0)).y;\n#include <project_vertex>');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float zDoorY;').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(zDoorY>9.0)discard;')};
+  m.customProgramCacheKey=()=>'hangar-door-roll';return m};
+ const doorFrame=rollUp(frame.clone()),doorZinc=rollUp(zinc.clone());
  const shutter=steel('#ebede9',.34,.39);
  shutter.map=doorSurface;shutter.bumpMap=doorSurface;shutter.bumpScale=.015;
  const glazing=new T.MeshPhysicalMaterial({color:'#abcdde',metalness:.05,roughness:.14,transparent:true,opacity:.24,depthWrite:false});
+ rollUp(shutter);rollUp(glazing);
  for(const [start,end] of [[.12,3.37],[4.14,8.91]]){
   const count=end>8?5:4;
   for(let row=0;row<count;row++){
    const height=(end-start)/count;
-   put(32.58,height-.026,.22,0,start+(row+.5)*height,-18.31,shutter);
-   put(32.60,.041,.075,0,start+row*height,-18.162,frame);
+   dput(32.58,height-.026,.22,0,start+(row+.5)*height,-18.31,shutter);
+   dput(32.60,.041,.075,0,start+row*height,-18.162,doorFrame);
   }
  }
- for(const y of [3.36,4.145,8.94])put(32.66,.103,.235,0,y,-18.30,frame);
+ for(const y of [3.36,4.145,8.94])dput(32.66,.103,.235,0,y,-18.30,doorFrame);
  for(let i=0;i<=12;i++){
   const x=-16.28+i*(32.56/12);
-  put(.083,8.8,.092,x,4.53,-18.155,frame);
-  for(const y of [.68,2.14,3.20,4.42,6.06,7.85,8.63])put(.031,.038,.016,x,y,-18.103,zinc);
+  dput(.083,8.8,.092,x,4.53,-18.155,doorFrame);
+  for(const y of [.68,2.14,3.20,4.42,6.06,7.85,8.63])dput(.031,.038,.016,x,y,-18.103,doorZinc);
  }
- for(let i=0;i<12;i++)put(2.63,.70,.028,-14.9233+i*(32.56/12),3.76,-18.30,glazing);
+ for(let i=0;i<12;i++)dput(2.63,.70,.028,-14.9233+i*(32.56/12),3.76,-18.30,glazing);
+ // Door control on the dark wall left of the door: OPEN (green) and CLOSE (red) push buttons.
+ {const panel=new T.Group();panel.name='Hangar door control';panel.position.set(-17.55,1.36,-17.92);shell.add(panel);
+  const face=texture(256,384,(ctx,w,h)=>{ctx.fillStyle='#c9a227';ctx.fillRect(0,0,w,h);ctx.fillStyle='#1d1f20';ctx.fillRect(14,14,w-28,h-28);
+   ctx.fillStyle='#e9e4d6';ctx.font='700 30px Arial';ctx.textAlign='center';ctx.fillText('HANGAR',w/2,58);ctx.fillText('DOOR',w/2,92);
+   ctx.font='700 26px Arial';ctx.fillStyle='#7ee08f';ctx.fillText('\u25B2 OPEN',w/2,250);ctx.fillStyle='#ff7a6e';ctx.fillText('\u25BC CLOSE',w/2,352)});
+  face.colorSpace=T.SRGBColorSpace;
+  const body=new T.Mesh(new T.BoxGeometry(.24,.36,.07),steel('#3b4246',.4,.55));body.position.z=.035;panel.add(body);
+  const front=new T.Mesh(new T.PlaneGeometry(.22,.33),new T.MeshStandardMaterial({map:face,roughness:.5}));front.position.z=.0705;panel.add(front);
+  for(const [y,color] of [[.0,'#27c24a'],[-.105,'#d0302a']]){
+   const ring=new T.Mesh(new T.CylinderGeometry(.034,.034,.012,24),steel('#9aa0a3',.7,.35));ring.rotation.x=Math.PI/2;ring.position.set(0,y,.077);panel.add(ring);
+   const cap=new T.Mesh(new T.CylinderGeometry(.026,.026,.02,24),new T.MeshStandardMaterial({color,roughness:.35,emissive:color,emissiveIntensity:.25}));cap.rotation.x=Math.PI/2;cap.position.set(0,y,.087);panel.add(cap);
+  }
+  const conduit=new T.Mesh(new T.CylinderGeometry(.012,.012,7.4,10),steel('#5a6266',.5,.5));conduit.position.set(.09,.18+3.7,.02);panel.add(conduit);
+  shell.userData.hangarDoor={group:door,panelLocal:new T.Vector3(-17.55,1.36,-17.84),travel:8.9};}
  for(const x of [-16.47,16.47])put(.28,9.18,.31,x,4.64,-18.14,frame);
  put(32.82,.29,.32,0,9.105,-18.12,frame);
 
@@ -171,6 +195,12 @@ export function finishJetHangar(hangar){
  }
  /* owner: one continuous hangar floor (no polished pads or sheen patches) */for(const center of [-8.7,8.7]){
   /* wheel chocks are placed against the real tyres by the runtime once the jets load */
+ }
+ for(const [material,parts] of doorBatches){
+  const mesh=new T.Mesh(mergeGeometries(parts),material);
+  mesh.receiveShadow=!material.isMeshBasicMaterial;mesh.userData.zKeepShown=true;
+  door.add(mesh);
+  parts.forEach(geometry=>geometry.dispose());
  }
  for(const [material,parts] of batches){
   const mesh=new T.Mesh(mergeGeometries(parts),material);

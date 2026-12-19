@@ -13,7 +13,8 @@ export function buildParkedCockpit(){
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;map.userData.preserveDetail=true;
   return map;
  };
- const display=paint(1536,640,(c,w,h)=>{
+ let running=false;
+ const drawDisplay=(c,w,h)=>{
   const bg=c.createLinearGradient(0,0,w,h);
   bg.addColorStop(0,'#091821');bg.addColorStop(.6,'#050d12');bg.addColorStop(1,'#0b1d23');
   c.fillStyle=bg;c.fillRect(0,0,w,h);
@@ -29,9 +30,9 @@ export function buildParkedCockpit(){
    c.fillStyle='#112b36';c.fillRect(x+2,72,width-4,50);
   }
   text('GROUND STATUS',22,47,30,'#c3e9de');
-  text('PARKED  /  EXTERNAL POWER',947,46,24,'#a3d3a9');
+  running?text('ENGINE RUNNING  /  IDLE',1000,46,24,'#7fe39a'):text('PARKED  /  EXTERNAL POWER',947,46,24,'#a3d3a9');
   text('AIRFRAME',42,104,24);text('SYSTEMS OVERVIEW',488,104,24);text('SERVICE CHECK',1097,104,24);
-  for(const [i,name,value] of [[0,'GROUND SPEED','0 KT'],[1,'LANDING GEAR','DOWN'],[2,'PARK BRAKE','SET'],[3,'CANOPY','CLOSED'],[4,'EXTERNAL PWR','AVAIL']]){
+  for(const [i,name,value] of [[0,'GROUND SPEED','0 KT'],[1,'LANDING GEAR','DOWN'],[2,'PARK BRAKE','SET'],[3,'CANOPY','CLOSED'],running?[4,'ENGINE','IDLE 62% N1']:[4,'EXTERNAL PWR','AVAIL']]){
    const y=158+i*72;
    text(name,45,y+21,22);text(value,300,y+21,22,'#90dea3');
    line([[46,y+43],[427,y+43]],'#244d56');
@@ -52,15 +53,17 @@ export function buildParkedCockpit(){
   for(const [x,textLabel] of [[38,'HOME'],[292,'GROUND'],[547,'SYSTEM'],[803,'DISPLAY'],[1066,'STATUS'],[1321,'MENU']]){
    c.fillStyle='#102630';c.fillRect(x,574,184,40);text(textLabel,x+13,602,22);
   }
- });
- const hudMap=paint(512,384,(c,w,h)=>{
+ };
+ const display=paint(1536,640,drawDisplay);
+ const drawHud=(c,w,h)=>{c.clearRect(0,0,w,h);
   c.fillStyle='#83e5a0';c.strokeStyle='#86e79d';c.lineWidth=3;
   c.font='500 23px monospace';c.textAlign='center';
-  c.fillText('GROUND',w/2,67);c.fillText('0 KT',95,135);c.fillText('PARK',417,135);
+  c.fillText('GROUND',w/2,67);c.fillText('0 KT',95,135);c.fillText(running?'IDLE':'PARK',417,135);
   c.beginPath();c.moveTo(93,232);c.lineTo(193,232);c.lineTo(211,257);c.moveTo(419,232);c.lineTo(319,232);c.lineTo(301,257);
   c.moveTo(256,154);c.lineTo(256,181);c.moveTo(244,168);c.lineTo(268,168);c.stroke();
-  c.font='500 18px monospace';c.fillText('EXT PWR',w/2,319);
- });
+  c.font='500 18px monospace';c.fillText(running?'ENG RUN  N1 62':'EXT PWR',w/2,319);
+ };
+ const hudMap=paint(512,384,drawHud);
  const steel=(color,metalness,roughness)=>new T.MeshStandardMaterial({color,metalness,roughness});
  const frame=steel('#343c40',.45,.47),rubber=steel('#16191a',.06,.67),switches=steel('#7d8688',.35,.49),fasteners=steel('#9dacab',.55,.42);
  const red=steel('#a83a30',.24,.47);
@@ -112,6 +115,27 @@ export function buildParkedCockpit(){
   map:hudMap,transparent:true,depthWrite:false,toneMapped:false
  }));
  symbology.position.set(0,.005,-.648);symbology.renderOrder=2;panels.add(symbology);
+ // Owner: a small engine START / OFF push-button under the ground status display.
+ const label=document.createElement('canvas');label.width=256;label.height=96;
+ const labelMap=new T.CanvasTexture(label);labelMap.colorSpace=T.SRGBColorSpace;labelMap.anisotropy=8;labelMap.userData.preserveDetail=true;
+ const drawLabel=()=>{const c=label.getContext('2d');c.fillStyle=running?'#2a0d0c':'#0c2414';c.fillRect(0,0,256,96);
+  c.strokeStyle=running?'#e0483c':'#4fd97a';c.lineWidth=6;c.strokeRect(5,5,246,86);
+  c.fillStyle=running?'#ff6a5c':'#6dff96';c.font='700 50px monospace';c.textAlign='center';c.textBaseline='middle';c.fillText(running?'OFF':'START',128,51);labelMap.needsUpdate=true};
+ drawLabel();
+ box(.14,.046,.012,0,-.404,-.706,frame);
+ for(const side of [-1,1]){const stud=new T.CylinderGeometry(.004,.004,.004,8);stud.rotateX(Math.PI/2);mesh(stud,fasteners,side*.06,-.404,-.6985)}
+ box(.094,.034,.01,0,-.404,-.697,rubber);
+ const engineButton=new T.Mesh(new T.PlaneGeometry(.086,.028),new T.MeshBasicMaterial({map:labelMap,toneMapped:false}));
+ engineButton.name='Engine start / off button';engineButton.position.set(0,-.404,-.6915);panels.add(engineButton);
+ const runLight=new T.Mesh(new T.CircleGeometry(.0035,12),new T.MeshBasicMaterial({color:'#24372b',toneMapped:false}));
+ runLight.position.set(.06,-.391,-.6995);panels.add(runLight);
+ panels.userData.engineButtonLocal=new T.Vector3(0,-.404,-.6915);
+ panels.userData.setEngineRunning=on=>{
+  running=!!on;drawLabel();
+  drawDisplay(display.image.getContext('2d'),display.image.width,display.image.height);display.needsUpdate=true;
+  drawHud(hudMap.image.getContext('2d'),hudMap.image.width,hudMap.image.height);hudMap.needsUpdate=true;
+  runLight.material.color.set(running?'#3dff6e':'#24372b');
+ };
  for(const [material,parts] of bands){
   panels.add(new T.Mesh(mergeGeometries(parts),material));
   parts.forEach(part=>part.dispose());

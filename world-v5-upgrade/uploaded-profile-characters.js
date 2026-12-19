@@ -39,7 +39,7 @@ uploadedProfileCharacters.push({
 });
 uploadedProfileCharacters.push({
  id: "profile-char-green-polo", label: "Green Polo", option: "Male Option 3", complete: true,
- asset: "./assets/profile-char-green-polo-v2.glb",
+ asset: "./assets/profile-char-green-polo-v3.glb",
  source: "https://www.meshy.ai",
  credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
  adaptation: " · prepared for Zerconda",
@@ -90,6 +90,13 @@ uploadedProfileCharacters.push({
 uploadedProfileCharacters.push({
  id: "profile-char-kd", label: "KD", option: "Male Option 6", complete: true,
  asset: "./assets/profile-char-kd-v2.glb",
+ source: "https://www.meshy.ai",
+ credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
+ adaptation: " · prepared for Zerconda",
+});
+uploadedProfileCharacters.push({
+ id: "profile-char-olive-hoodie", label: "Olive Hoodie", option: "Male Option 7", complete: true,
+ asset: "./assets/profile-char-olive-hoodie-v1.glb",
  source: "https://www.meshy.ai",
  credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
  adaptation: " · prepared for Zerconda",

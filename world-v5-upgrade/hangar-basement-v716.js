@@ -238,7 +238,8 @@ export function buildHangarBasement(scene,{getPlayer,getCamera,getCanvas,registe
  basementLights.visible=false;basement.add(basementLights);
  for(const x of [-12,-6,0,6,12])for(const z of [-3.5,3.5]){
   box(basement,'Recessed utility light',1.41,.055,.40,x,chamberHeight-.10,z,warm);
-  const lamp=new T.PointLight(0xffe3b3,33,9,2);lamp.position.set(x,chamberHeight-.25,z);basementLights.add(lamp);
+  // Recessed downlights shine down only, so the ceiling around each fixture doesn't flare.
+  const lamp=new T.SpotLight(0xffe3b3,33,9,1.2,.65,2);lamp.position.set(x,chamberHeight-.12,z);lamp.target.position.set(x,0,z);basementLights.add(lamp,lamp.target);
  }
  for(const x of [-9,0,9]){
   box(basement,'Basement storage worktop',2.8,.10,.78,x,.94,depth/2-.55,wood);

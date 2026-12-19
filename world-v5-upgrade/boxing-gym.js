@@ -152,6 +152,14 @@ export function createBoxingGym(scene,{getPlayer,entryStone=null,renderer=null,r
   o.traverse(n=>{if(n.isMesh){n.castShadow=shadow;n.receiveShadow=true;}});G.add(o);return o;};
  const load=(f)=>loader.loadAsync(U(f)).then(g=>g.scene).catch(e=>{console.warn('Boxing club asset',f,e);return null;});
  const RING={x:5,z:2,w:7.4};
+ const bags=[];
+ /* owner: the red-shirted boxer trains on the heavy bag - his punching combo on a loop, the bag swings and thuds when he lands */
+ const BOXER={x:BAGX+.76,z:-2};
+ obst.push([BOXER.x,BOXER.z,.7,.7]);
+ let boxer=null,bMixer=null,hands=[],lastHit=[-9,-9],bt=0;
+ let hitBuf=null,hitCtx=null;const thud=(vol)=>{try{const C=hitCtx||(hitCtx=new(window.AudioContext||window.webkitAudioContext)());if(C.state!=='running')return;
+  (hitBuf||(hitBuf=fetch(U('bag-hit-v1.mp3')).then(r=>r.arrayBuffer()).then(a=>C.decodeAudioData(a)))).then(buf=>{const g=C.createGain();g.gain.value=vol;g.connect(C.destination);const s=C.createBufferSource();s.buffer=buf;s.playbackRate.value=.92+Math.random()*.16;s.connect(g);s.start();});}catch(e){}};
+ addEventListener('pointerdown',()=>{try{(hitCtx||(hitCtx=new(window.AudioContext||window.webkitAudioContext)())).resume?.()}catch(e){}},{passive:true});
  obst.push([RING.x,RING.z,RING.w+.2,RING.w+.2]);
  for(const z of BAGZ)obst.push([BAGX,z,.8,.8]);for(const z of [-8,0,8])obst.push([BAGX,z,.4,.4]);
  const LOCKZ=D2-T-.5;
@@ -160,13 +168,15 @@ export function createBoxingGym(scene,{getPlayer,entryStone=null,renderer=null,r
  obst.push([RACKX-.2,(RACKZ0+RACKZ1)/2,.55,RACKZ1-RACKZ0+.2]); // glove wall
  const ready=Promise.all([
   load('boxing-ring-v1.glb').then(s=>s&&fit(s,{x:RING.x,z:RING.z,y:FY,width:RING.w})),
-  load('boxing-bag-v1.glb').then(s=>{if(!s)return;for(const z of BAGZ){const b=fit(s.clone(true),{x:BAGX,z,y:RAILY,height:1.95,anchor:'top',ry:rnd()*6.28});b.name='Heavy bag';}}),
+  load('boxing-bag-v1.glb').then(s=>{if(!s)return;for(const z of BAGZ){const b=fit(s.clone(true),{x:BAGX,z,y:RAILY,height:1.95,anchor:'top',ry:rnd()*6.28});b.name='Heavy bag';const pv=new THREE.Group();pv.position.set(BAGX,RAILY,z);G.add(pv);G.updateMatrixWorld(true);pv.attach(b);bags.push({pv,z,ang:0,vel:0,ang2:0,vel2:0});}}),
   load('boxing-glove-v1.glb').then(s=>{if(!s)return;let i=0;for(const y of [1.25,2.05])for(let z=RACKZ0+.6;z<RACKZ1-.3;z+=1.05){for(const side of [-1,1]){const g=s.clone(true);g.rotation.set(Math.PI,0,0);const o=fit(g,{x:RACKX-.2,z:z+side*.17,y:y-.05,height:.34,anchor:'top'});if(side<0){o.scale.x*=-1;}o.rotation.z=side*.06;}if(++i>40)break;}}),
   load('ph-modern-ceiling-lamp-01-v1.glb').then(s=>{if(!s)return;for(const[x,z]of[[RING.x-2.2,RING.z-2.2],[RING.x+2.2,RING.z-2.2],[RING.x-2.2,RING.z+2.2],[RING.x+2.2,RING.z+2.2]])fit(s.clone(true),{x,z,y:H-.3,height:2.1,anchor:'top',shadow:false});}),
   load('ph-industrial-wall-sconce-v1.glb').then(s=>{if(!s)return;for(const sx of [-1,1])fit(s.clone(true),{x:sx*(DW+.65),z:-D2-.14,y:2.2,height:.78,ry:-Math.PI/2});}),
   load('cmd2-tallcab-v1.glb').then(s=>{if(!s)return;for(const x of [10.6,12.1,13.6])fit(s.clone(true),{x,z:LOCKZ,y:FY,height:1.85,ry:Math.PI});}),
   load('cmd2-cooler-v1.glb').then(s=>s&&fit(s,{x:W2-T-.5,z:-D2+T+.8,y:FY,height:1.42,ry:-Math.PI/2})),
   load('cmd2-extinguisher-v1.glb').then(s=>s&&fit(s,{x:-DW-.8,z:-D2+T+.16,y:FY+.25,height:.55})),
+  loader.loadAsync(U('boxing-red-shirt-boxer-v1.glb')).then(gl=>{const m=gl.scene;m.position.set(BOXER.x,FY,BOXER.z);m.rotation.y=-Math.PI/2;m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}if(o.isBone&&/HandMiddle3$/.test(o.name))hands.push(o);});m.name='Red-shirted boxer at the heavy bag';G.add(m);boxer=m;
+   bMixer=new THREE.AnimationMixer(m);const clip=gl.animations.find(a=>a.name==='Punch_Combo')||gl.animations[0];if(clip){const a=bMixer.clipAction(clip);a.play();}}).catch(e=>console.warn('Boxing club boxer',e)),
  ]);
 
  /* mirror: one static reflection of the finished room, captured once the models are in */
@@ -201,6 +211,11 @@ export function createBoxingGym(scene,{getPlayer,entryStone=null,renderer=null,r
   get garageOpen(){return gOpen},garageProgress:()=>gp,toggleGarage(){gOpen=!gOpen;try{doorSound?.(gOpen)}catch(e){}},
   update(dt){const p=getPlayer();if(!p)return;const[a,b]=L(p.x,p.z),dist=Math.hypot(a,b);G.visible=dist<460;
    for(const l of lights)l.visible=dist<60;
+   if(boxer){boxer.visible=dist<90;if(dist<60&&bMixer){bt+=dt;bMixer.update(Math.min(dt,.1));boxer.updateMatrixWorld(true);
+     const bag=bags.find(q=>q.z===BOXER.z);if(bag){hands.forEach((h,i)=>{const w=h.getWorldPosition(new THREE.Vector3());const bx=C.x+BAGX,bz=C.z+bag.z;const d=Math.hypot(w.x-bx,w.z-bz);
+      if(d<.3&&w.y>.9&&w.y<2.2&&bt-lastHit[i]>.3){lastHit[i]=bt;bag.vel-=.26+Math.random()*.1;bag.vel2+=(Math.random()-.5)*.12;thud(Math.max(.05,Math.min(.9,1.1-dist/30)));}});}}}
+   for(const q of bags){if(!q.ang&&!q.vel&&!q.ang2&&!q.vel2)continue;const k=Math.min(dt,.05);q.vel+=(-9.8/1.25*q.ang-1.6*q.vel)*k;q.ang+=q.vel*k;q.vel2+=(-9.8/1.25*q.ang2-1.6*q.vel2)*k;q.ang2+=q.vel2*k;
+    if(Math.abs(q.ang)+Math.abs(q.vel)+Math.abs(q.ang2)+Math.abs(q.vel2)<1e-4){q.ang=q.vel=q.ang2=q.vel2=0;}q.pv.rotation.set(q.ang2,0,q.ang);}
    if(!mirrorDone&&renderer&&assetsIn&&dist<45&&!document.documentElement.classList.contains('zl-loading'))captureMirror();
    const near=Math.abs(a)<3&&b>-D2-4&&b<-D2+3.2;open+=((near?1:0)-open)*Math.min(1,dt*6);
    for(const d of doors)d.leaf.position.x=d.s*(DW/2+open*(DW-.08));

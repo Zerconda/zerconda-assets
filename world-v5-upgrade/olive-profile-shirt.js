@@ -1,9 +1,9 @@
 import {BufferAttribute, MathUtils, Matrix3, Matrix4, SkinnedMesh, Vector3} from "three";
 import {fitProfileDenimHems} from "./profile-denim-fit.js?v=20261205-wardrobe-tailoring";
 import {clipStarterSurface} from "./starter-profile-head.js?v=20261206-fitted-clothing";
-import {poseMaleProfileArms} from "./male-profile-standing-arms.js?v=20261208-v261";
+import {poseMaleProfileArms} from "./male-profile-standing-arms.js?v=20261208-v262";
 import {setStarterArmOutfit} from "./starter-profile-hands.js?v=20261205-anatomy-arm";
-import {avatarBaseModel} from "./avatar-presets.js?v=20261208-v261";
+import {avatarBaseModel} from "./avatar-presets.js?v=20261208-v262";
 
 export const profileOliveShirtAsset="./assets/olive-profile-long-sleeve.glb";
 export const profileLongSleeveShirtAsset="./assets/profile-long-sleeve-jersey-matte.glb";

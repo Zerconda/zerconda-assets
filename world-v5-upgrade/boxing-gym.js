@@ -8,7 +8,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const BOXING_GYM={x:-520,z:135.5,w2:16,d2:12.5,h:7.2,floor:.14,sidewalkZ:110};
 
-export function createBoxingGym(scene,{getPlayer,entryStone=null,renderer=null}={}){
+export function createBoxingGym(scene,{getPlayer,entryStone=null,renderer=null,register=null,doorSound=null}={}){
  const C=BOXING_GYM,W2=C.w2,D2=C.d2,H=C.h,T=.36,FY=C.floor;
  const U=f=>new URL('./assets/'+f,import.meta.url).href;
  const G=new THREE.Group();G.name='Zerconda Boxing Club';G.position.set(C.x,0,C.z);G.userData.customInterior=true;scene.add(G);
@@ -50,19 +50,23 @@ export function createBoxingGym(scene,{getPlayer,entryStone=null,renderer=null}=
 
  // floor: rubber training floor, polished concrete entry strip
  const ENTRY=3.2;
- box(2*W2,FY,2*D2,0,FY/2-.02,0,M.concrete,3);
+ box(2*W2-.04,FY,2*D2-.04,0,FY/2-.02,0,M.concrete,3);
  {const g=new THREE.PlaneGeometry(2*W2-2*T,2*D2-2*T-ENTRY).rotateX(-Math.PI/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(2*W2-2*T)/2,uv.getY(i)*(2*D2-2*T-ENTRY)/2);g.translate(0,FY+.003,ENTRY/2);put(g,M.rubber);}
  // shell: brick outside, painted block inside
  const DW=1.25,DH=2.75;          // front doorway half-width and height
  const WIN0=2.4,WIN1=13.6,WY0=.75,WY1=3.85;   // front windows (x from ±WIN0 to ±WIN1)
  const wall=(w,h,x,y,z,alongX)=>{box(alongX?w:T*.5,h,alongX?T*.5:w,alongX?x:x+(x>0?T*.25:-T*.25),y,alongX?z+(z>0?T*.25:-T*.25):z,M.brick,.62);box(alongX?w:T*.5,h,alongX?T*.5:w,alongX?x:x-(x>0?T*.25:-T*.25),y,alongX?z-(z>0?T*.25:-T*.25):z,M.paint,.62);};
  // back and side walls with high clerestory windows on the sides
- wall(2*W2,H,0,H/2,D2-T/2,true);
+ /* owner: a big roll-up garage door in the back wall lets the beach breeze in (opening x GX0..GX1, height GDH) */
+ const GDX=-5.5,GDW=2.6,GDH=4.0,GX0=GDX-GDW,GX1=GDX+GDW;
+ wall(GX0+W2,H,(-W2+GX0)/2,H/2,D2-T/2,true);wall(W2-GX1,H,(GX1+W2)/2,H/2,D2-T/2,true);wall(2*GDW,H-GDH,GDX,GDH+(H-GDH)/2,D2-T/2,true);
+ for(const sx of [GX0,GX1])box(.12,GDH,T+.1,sx+(sx<GDX?.06:-.06),GDH/2,D2-T/2,M.black);box(2*GDW,.14,T+.1,GDX,GDH-.07,D2-T/2,M.black);
+ box(2*GDW+.5,.62,.62,GDX,GDH+.36,D2-T-.33,M.steel);for(const sx of [GX0,GX1])box(.1,GDH,.14,sx+(sx<GDX?.12:-.12),GDH/2,D2-T-.1,M.steel);
+ const SL=2*D2-2*T,NWIN=5,WW=2.5,PW=(SL-NWIN*WW)/(NWIN+1);
  for(const s of [-1,1]){const x=s*(W2-T/2);
-  wall(2*D2,4.3,x,2.15,0,false);wall(2*D2,H-5.3,x,5.3+(H-5.3)/2,0,false);
-  for(let i=0;i<10;i++){const z=-D2+1.25+i*2.5;
-   if(i%2===0)wall(2.5,1.0,x,4.8,z,false);
-   else{box(.05,1.0,2.5,x,4.8,z,M.glass);box(T+.06,.07,2.5,x,4.32,z,M.cap);for(const dz of [-1.22,0,1.22])box(T*.6,1.0,.06,x,4.8,z+dz,M.black);}}
+  wall(SL,4.3,x,2.15,0,false);wall(SL,H-5.3,x,5.3+(H-5.3)/2,0,false);
+  for(let j=0;j<=NWIN;j++){const z0=-SL/2+j*(PW+WW);wall(PW,1.0,x,4.8,z0+PW/2,false);
+   if(j<NWIN){const z=z0+PW+WW/2;box(.05,1.0,WW,x,4.8,z,M.glass);box(T+.06,.07,WW,x,4.32,z,M.cap);for(const dz of [-WW/2+.03,0,WW/2-.03])box(T*.6,1.0,.06,x,4.8,z+dz,M.black);}}
  }
  // front wall: doorway, storefront glazing, brick piers, header
  box(2*W2,H-WY1,T,0,WY1+(H-WY1)/2,-D2+T/2,M.brick,.62);
@@ -78,9 +82,9 @@ export function createBoxingGym(scene,{getPlayer,entryStone=null,renderer=null}=
  box(2*DW,WY1-DH,T,0,DH+(WY1-DH)/2,-D2+T/2,M.brick,.62);
  for(const s of [-1,1])box(.1,DH,.2,s*DW,DH/2,-D2+T/2,M.black);box(2*DW+.2,.12,.2,0,DH,-D2+T/2,M.black);
  // parapet and coping
- for(const s of [-1,1]){box(T+.06,.7,2*D2+.06,s*(W2-T/2),H+.35,0,M.brick,.62);box(T+.2,.08,2*D2+.2,s*(W2-T/2),H+.74,0,M.cap);}
+ for(const s of [-1,1]){box(T+.04,.7,2*D2-2*T,s*(W2-T/2),H+.35,0,M.brick,.62);box(T+.2,.08,2*D2-2*T-.2,s*(W2-T/2),H+.74,0,M.cap);}
  for(const s of [-1,1]){box(2*W2+.06,.7,T+.06,0,H+.35,s*(D2-T/2),M.brick,.62);box(2*W2+.2,.08,T+.2,0,H+.74,s*(D2-T/2),M.cap);}
- box(2*W2,.3,2*D2,0,H+.05,0,M.cap);box(2*W2-2*T,.04,2*D2-2*T,0,H-.12,0,M.ceiling);
+ box(2*W2-2*T+.02,.3,2*D2-2*T+.02,0,H+.05,0,M.cap);box(2*W2-2*T,.04,2*D2-2*T,0,H-.12,0,M.ceiling);
  // exposed steel roof structure
  for(let x=-W2+4;x<W2-1;x+=4)ibeam(2*D2-2*T,x,H-.32,0,'z');
  for(const z of [-6,0,6])ibeam(2*W2-2*T,0,H-.62,z,'x',M.steel,.24,.14);
@@ -119,6 +123,26 @@ export function createBoxingGym(scene,{getPlayer,entryStone=null,renderer=null}=
   doors.push({leaf,s});}
  let open=0;
 
+ /* ---------- beach-side roll-up garage door (owner: big door to let the breeze in, with an open/close button and its motor sound) ---------- */
+ const slatTex=cv(64,512,(g,w,h)=>{for(let y=0;y<h;y+=32){const gr=g.createLinearGradient(0,y,0,y+32);gr.addColorStop(0,'#eef0f1');gr.addColorStop(.35,'#c9cdd0');gr.addColorStop(.75,'#a3a9ad');gr.addColorStop(.94,'#7b8185');gr.addColorStop(1,'#4f5559');g.fillStyle=gr;g.fillRect(0,y,w,32);}},true);
+ slatTex.repeat.set(1,GDH/(16*.1));
+ const slatBump=cv(64,512,(g,w,h)=>{for(let y=0;y<h;y+=32){const gr=g.createLinearGradient(0,y,0,y+32);gr.addColorStop(0,'#fff');gr.addColorStop(.5,'#9a9a9a');gr.addColorStop(1,'#000');g.fillStyle=gr;g.fillRect(0,y,w,32);}},false);
+ slatBump.repeat.set(1,GDH/(16*.1));
+ const gTop={value:GDH+.02};
+ const gMat=new THREE.MeshStandardMaterial({map:slatTex,bumpMap:slatBump,bumpScale:.6,metalness:.5,roughness:.46,color:'#e9ecee',side:THREE.DoubleSide});
+ gMat.onBeforeCompile=sh=>{sh.uniforms.gTop=gTop;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vGY;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGY=(modelMatrix*vec4(transformed,1.)).y;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float gTop;\nvarying float vGY;').replace('void main() {','void main() {\nif(vGY>gTop)discard;');};
+ gMat.customProgramCacheKey=()=>'boxGarage';
+ const gDoor=new THREE.Mesh(new THREE.BoxGeometry(2*GDW+.08,GDH,.05),gMat);gDoor.name='Boxing club beach-side roll-up garage door';gDoor.position.set(GDX,GDH/2,D2-T-.06);gDoor.castShadow=true;gDoor.receiveShadow=true;G.add(gDoor);
+ {const rail=new THREE.Mesh(new THREE.BoxGeometry(2*GDW+.08,.07,.07),M.black);rail.position.set(0,-GDH/2+.035,0);gDoor.add(rail);
+  const handle=new THREE.Mesh(new THREE.BoxGeometry(.22,.04,.06),M.brushed);handle.position.set(0,-GDH/2+.5,-.05);gDoor.add(handle);}
+ let gOpen=false,gp=0;
+ const gWorld=()=>({x:C.x+GDX,z:C.z+D2-T/2});
+ const gNear=()=>{const p=getPlayer();if(!p)return false;const w=gWorld();return Math.abs(p.x-w.x)<GDW+1.2&&Math.abs(p.z-w.z)<3.2;};
+ if(register){const btn=document.createElement('button');btn.type='button';btn.style.display='none';document.body.append(btn);
+  btn.onclick=()=>{if(!gNear())return;gOpen=!gOpen;try{doorSound?.(gOpen)}catch(e){}};
+  register(btn,{id:'boxing-club-garage-door',label:()=>gOpen?'Close garage door':'Open garage door',when:gNear,priority:122,target:()=>{const w=gWorld();return{x:w.x,y:1.6,z:w.z};}});}
+
  /* ---------- real 3D models ---------- */
  const obst=[];   // [x,z,w,d] in building coordinates
  const fit=(scene,{x=0,y=0,z=0,ry=0,height=null,width=null,scale=null,anchor='bottom',shadow=true})=>{
@@ -132,7 +156,7 @@ export function createBoxingGym(scene,{getPlayer,entryStone=null,renderer=null}=
  for(const z of BAGZ)obst.push([BAGX,z,.8,.8]);for(const z of [-8,0,8])obst.push([BAGX,z,.4,.4]);
  const LOCKZ=D2-T-.5;
  for(const x of [10.6,12.1,13.6])obst.push([x,LOCKZ,1.4,1.05]);
- obst.push([W2-T-.45,-D2+T+.75,.6,.6]);   // water cooler
+ obst.push([W2-T-.5,-D2+T+.8,.72,.72]);   // water cooler
  obst.push([RACKX-.2,(RACKZ0+RACKZ1)/2,.55,RACKZ1-RACKZ0+.2]); // glove wall
  const ready=Promise.all([
   load('boxing-ring-v1.glb').then(s=>s&&fit(s,{x:RING.x,z:RING.z,y:FY,width:RING.w})),
@@ -141,7 +165,7 @@ export function createBoxingGym(scene,{getPlayer,entryStone=null,renderer=null}=
   load('ph-modern-ceiling-lamp-01-v1.glb').then(s=>{if(!s)return;for(const[x,z]of[[RING.x-2.2,RING.z-2.2],[RING.x+2.2,RING.z-2.2],[RING.x-2.2,RING.z+2.2],[RING.x+2.2,RING.z+2.2]])fit(s.clone(true),{x,z,y:H-.3,height:2.1,anchor:'top',shadow:false});}),
   load('ph-industrial-wall-sconce-v1.glb').then(s=>{if(!s)return;for(const sx of [-1,1])fit(s.clone(true),{x:sx*(DW+.65),z:-D2-.14,y:2.2,height:.78,ry:-Math.PI/2});}),
   load('cmd2-tallcab-v1.glb').then(s=>{if(!s)return;for(const x of [10.6,12.1,13.6])fit(s.clone(true),{x,z:LOCKZ,y:FY,height:1.85,ry:Math.PI});}),
-  load('cmd2-cooler-v1.glb').then(s=>s&&fit(s,{x:W2-T-.45,z:-D2+T+.75,y:FY,height:1.12,ry:-Math.PI/2})),
+  load('cmd2-cooler-v1.glb').then(s=>s&&fit(s,{x:W2-T-.5,z:-D2+T+.8,y:FY,height:1.42,ry:-Math.PI/2})),
   load('cmd2-extinguisher-v1.glb').then(s=>s&&fit(s,{x:-DW-.8,z:-D2+T+.16,y:FY+.25,height:.55})),
  ]);
 
@@ -155,7 +179,7 @@ export function createBoxingGym(scene,{getPlayer,entryStone=null,renderer=null}=
   M.mirror.envMap=rt.texture;M.mirror.envMapIntensity=1;M.mirror.needsUpdate=true;}catch(e){console.warn('Boxing club mirror',e);}};
  /* ---------- lights (only when close) ---------- */
  const lights=[];
- for(const[x,z,i]of[[RING.x,RING.z,26],[-9,-4,14],[-9,5,14],[11,-6,11]]){const l=new THREE.PointLight('#fff0dc',i,22,1.6);l.position.set(x,H-1.4,z);l.visible=false;G.add(l);lights.push(l);}
+ for(const[x,z,i]of[[RING.x,RING.z,26],[-9,-4,14],[-9,5,14],[11,-6,11]]){const l=new THREE.PointLight('#fff0dc',i,22,1.6);l.position.set(x,x===RING.x?4.55:4.7,z);l.visible=false;G.add(l);lights.push(l);}
 
  /* ---------- walkway from the sidewalk to the front door ---------- */
  const walkMat=entryStone||new THREE.MeshStandardMaterial({color:'#9b8a78',roughness:.6});
@@ -170,14 +194,18 @@ export function createBoxingGym(scene,{getPlayer,entryStone=null,renderer=null}=
   contains(x,z){const[a,b]=L(x,z);return Math.abs(a)<W2-T&&Math.abs(b)<D2-T;},
   heightAt(x,z){const[a,b]=L(x,z);if(Math.abs(a)<W2&&Math.abs(b)<D2)return FY;if(Math.abs(a)<1.6&&b<=-D2&&b>-D2-.5)return FY;return null;},
   canWalk(x,z){const[a,b]=L(x,z);if(!(Math.abs(a)<W2+.3&&Math.abs(b)<D2+.3))return null;
+   if(b>D2-T-.4&&Math.abs(a-GDX)<GDW-.3)return gp>.85;   // through the open garage door to the beach
    if(INW(a,b))return !obst.some(([ox,oz,w,d])=>Math.abs(a-ox)<w/2+.22&&Math.abs(b-oz)<d/2+.22);
    if(b<-D2+T+.3&&Math.abs(a)<DW-.25)return open>.7;   // through the open doorway only
    return false;},
+  get garageOpen(){return gOpen},garageProgress:()=>gp,toggleGarage(){gOpen=!gOpen;try{doorSound?.(gOpen)}catch(e){}},
   update(dt){const p=getPlayer();if(!p)return;const[a,b]=L(p.x,p.z),dist=Math.hypot(a,b);G.visible=dist<460;
    for(const l of lights)l.visible=dist<60;
    if(!mirrorDone&&renderer&&assetsIn&&dist<45&&!document.documentElement.classList.contains('zl-loading'))captureMirror();
    const near=Math.abs(a)<3&&b>-D2-4&&b<-D2+3.2;open+=((near?1:0)-open)*Math.min(1,dt*6);
-   for(const d of doors)d.leaf.position.x=d.s*(DW/2+open*(DW-.08));}
+   for(const d of doors)d.leaf.position.x=d.s*(DW/2+open*(DW-.08));
+   {const t=gOpen?1:0;if(gp!==t){gp=t>gp?Math.min(1,gp+dt/6):Math.max(0,gp-dt/6);const e=gp*gp*(3-2*gp);gDoor.position.y=GDH/2+e*GDH;}
+    /* closing: nobody gets shut in the door line */if(!gOpen&&gp<.9&&b>D2-T-.4&&b<D2+.35&&Math.abs(a-GDX)<GDW){p.z=C.z+(b<D2-T/2?D2-T-.45:D2+.4);}}}
  };
  (globalThis.zercondaIndoorZones||=[]).push((x,z)=>api.contains(x,z));
  globalThis.zBoxGymX=api;

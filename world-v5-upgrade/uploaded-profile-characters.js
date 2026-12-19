@@ -75,21 +75,21 @@ uploadedProfileCharacters.push({
 });
 uploadedProfileCharacters.push({
  id: "profile-char-steady-balance", label: "Steady Balance", option: "Female Option 4", complete: true, female: true,
- asset: "./assets/profile-char-steady-balance-v1.glb",
+ asset: "./assets/profile-char-steady-balance-v2.glb",
  source: "https://www.meshy.ai",
  credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
  adaptation: " · prepared for Zerconda",
 });
 uploadedProfileCharacters.push({
  id: "profile-char-navy-suit", label: "Navy Suit", option: "Male Option 5", complete: true,
- asset: "./assets/profile-char-navy-suit-v1.glb",
+ asset: "./assets/profile-char-navy-suit-v2.glb",
  source: "https://www.meshy.ai",
  credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
  adaptation: " · prepared for Zerconda",
 });
 uploadedProfileCharacters.push({
  id: "profile-char-kd", label: "KD", option: "Male Option 6", complete: true,
- asset: "./assets/profile-char-kd-v1.glb",
+ asset: "./assets/profile-char-kd-v2.glb",
  source: "https://www.meshy.ai",
  credit: {author: "Meshy (model created with Meshy)", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/"},
  adaptation: " · prepared for Zerconda",
